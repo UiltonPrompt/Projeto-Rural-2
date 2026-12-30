@@ -1,0 +1,12 @@
+{
+	"appId": "com.sistemarural.vendas",
+	"appName": "Sistema Rural de Vendas",
+	"webDir": "dist",
+	"server": {
+		"androidScheme": "https"
+	},
+	"android": {
+		"backgroundColor": "#064e3b",
+		"allowMixedContent": false
+	}
+}

@@ -1,0 +1,8 @@
+{
+  "name": "Emissor Fiscal NF",
+  "description": "Sistema de parametrização fiscal, validação de regras tributárias e geração de Nota Fiscal (NF-e / DANFE) em HTML.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

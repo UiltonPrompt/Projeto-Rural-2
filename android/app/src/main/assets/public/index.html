@@ -1,0 +1,3956 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Sistema Rural de Vendas (SQLite)</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23059669'/%3E%3Ccircle cx='32' cy='23' r='9' fill='%23fbbf24'/%3E%3Cpath d='M8 43C16 34 26 34 34 39C42 43 50 40 56 34V50C56 53.3 53.3 56 50 56H14C10.7 56 8 53.3 8 50V43Z' fill='%23064e3b'/%3E%3Cpath d='M8 48C17 42 28 43 38 48C45 51.5 51 49 56 44V50C56 53.3 53.3 56 50 56H14C10.7 56 8 53.3 8 50V48Z' fill='%2334d399' fill-opacity='0.4'/%3E%3Cpath d='M32 39V22' stroke='%23ecfdf5' stroke-width='2.8' stroke-linecap='round'/%3E%3Cpath d='M32 32C26 32 22 28 22 22C28 22 32 26 32 32Z' fill='%23ecfdf5'/%3E%3Cpath d='M32 27C38 27 42 23 42 17C36 17 32 21 32 27Z' fill='%23bbf7d0'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./vendor/tailwind.css" />
+  <script src="./vendor/sql-wasm.js"></script>
+  <script src="./vendor/lucide.min.js"></script>
+  <style>.input-field{color:#1e293b;background-color:#fff;border:1px solid #cbd5e1;border-radius:.5rem;outline:none;width:100%;padding:.5rem .75rem;font-size:.875rem}.input-field:focus{border-color:#059669;box-shadow:0 0 0 3px #05966926}.btn-primary{color:#fff;cursor:pointer;background-color:#047857;border-radius:.5rem;justify-content:center;align-items:center;gap:.45rem;padding:.5rem 1rem;font-size:.875rem;font-weight:500;display:inline-flex}.btn-primary:hover{background-color:#065f46}.btn-primary:disabled{opacity:.5;cursor:not-allowed}.btn-secondary{color:#334155;cursor:pointer;background-color:#fff;border:1px solid #cbd5e1;border-radius:.5rem;justify-content:center;align-items:center;gap:.45rem;padding:.5rem 1rem;font-size:.875rem;font-weight:500;display:inline-flex}.btn-secondary:hover{background-color:#f8fafc}.btn-danger{color:#fff;cursor:pointer;background-color:#dc2626;border-radius:.5rem;justify-content:center;align-items:center;gap:.45rem;padding:.5rem 1rem;font-size:.875rem;font-weight:500;display:inline-flex}.btn-danger:hover{background-color:#b91c1c}.card{background-color:#fff;border:1px solid #e2e8f0;border-radius:.75rem;padding:1.25rem;box-shadow:0 1px 2px #0000000a}@media print{body{background:#fff!important}#app,#toastContainer,#modalContainer{display:none!important}#printOnlySheet{margin:0!important;padding:0!important;display:block!important}}body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}</style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+
+<div id="app" class="flex min-h-screen">
+  <!-- Overlay quando expandido em telas pequenas -->
+  <div id="mobileOverlay" onclick="collapseSidebar()" class="fixed inset-0 z-30 hidden bg-slate-900/50"></div>
+
+  <!-- Espaçador para evitar salto de layout em telas pequenas quando expandido -->
+  <div id="sidebarSpacer" class="hidden w-16 shrink-0"></div>
+
+  <!-- Sidebar Expansiva -->
+  <aside id="sidebar" onclick="handleSidebarBgClick(event)"
+    class="sticky top-0 z-40 flex h-screen w-16 shrink-0 flex-col bg-emerald-950 text-white transition-all duration-200">
+
+    <!-- Cabeçalho do Menu com Logo -->
+    <div id="brandBox" class="flex flex-col items-center gap-2.5 border-b border-emerald-900 px-2 py-3">
+      <button id="brandMiniLogo" onclick="toggleSidebarExpand(event)" title="Sistema Rural de Vendas — Clique para expandir"
+        class="rounded-xl transition hover:scale-105">
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" class="h-9 w-9 shadow-sm">
+          <rect width="64" height="64" rx="16" fill="#059669"/>
+          <circle cx="32" cy="23" r="9" fill="#fbbf24"/>
+          <path d="M8 43C16 34 26 34 34 39C42 43 50 40 56 34V50C56 53.3137 53.3137 56 50 56H14C10.6863 56 8 53.3137 8 50V43Z" fill="#064e3b"/>
+          <path d="M8 48C17 42 28 43 38 48C45 51.5 51 49 56 44V50C56 53.3137 53.3137 56 50 56H14C10.6863 56 8 53.3137 8 50V48Z" fill="#34d399" fill-opacity="0.4"/>
+          <path d="M32 39V22" stroke="#ecfdf5" stroke-width="2.8" stroke-linecap="round"/>
+          <path d="M32 32C26 32 22 28 22 22C28 22 32 26 32 32Z" fill="#ecfdf5"/>
+          <path d="M32 27C38 27 42 23 42 17C36 17 32 21 32 27Z" fill="#bbf7d0"/>
+        </svg>
+      </button>
+
+      <div id="brandText" class="hidden items-center gap-2.5 overflow-hidden">
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" class="h-9 w-9 shrink-0 shadow-sm">
+          <rect width="64" height="64" rx="16" fill="#059669"/>
+          <circle cx="32" cy="23" r="9" fill="#fbbf24"/>
+          <path d="M8 43C16 34 26 34 34 39C42 43 50 40 56 34V50C56 53.3137 53.3137 56 50 56H14C10.6863 56 8 53.3137 8 50V43Z" fill="#064e3b"/>
+          <path d="M8 48C17 42 28 43 38 48C45 51.5 51 49 56 44V50C56 53.3137 53.3137 56 50 56H14C10.6863 56 8 53.3137 8 50V48Z" fill="#34d399" fill-opacity="0.4"/>
+          <path d="M32 39V22" stroke="#ecfdf5" stroke-width="2.8" stroke-linecap="round"/>
+          <path d="M32 32C26 32 22 28 22 22C28 22 32 26 32 32Z" fill="#ecfdf5"/>
+          <path d="M32 27C38 27 42 23 42 17C36 17 32 21 32 27Z" fill="#bbf7d0"/>
+        </svg>
+        <div class="truncate">
+          <div class="text-sm font-bold leading-tight">Sistema Rural</div>
+          <div class="text-xs text-emerald-300">Vendas &amp; Fiscal</div>
+        </div>
+      </div>
+
+      <button id="sidebarToggleBtn" onclick="toggleSidebarExpand(event)"
+        title="Expandir / Recolher menu"
+        class="flex h-8 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-900/80 text-emerald-100 transition hover:bg-emerald-700">
+        <i data-lucide="chevrons-right" class="h-4 w-4"></i>
+      </button>
+    </div>
+
+    <!-- Itens de Navegação -->
+    <nav id="menuNav" class="flex-1 space-y-1 overflow-y-auto p-2"></nav>
+
+    <!-- Rodapé do Menu -->
+    <div class="border-t border-emerald-900 p-3 text-xs text-emerald-300">
+      <div id="sidebarFooterIcon" class="flex justify-center" title="SQLite Local Ativo • Por Uilton Santos do Amaral">
+        <i data-lucide="database" class="h-4 w-4 text-emerald-300"></i>
+      </div>
+      <div id="sidebarFooterInfo" class="hidden">
+        <div class="flex items-center gap-1.5 font-medium text-emerald-200">
+          <i data-lucide="database" class="h-3.5 w-3.5 shrink-0"></i>
+          <span id="dbStatusText" class="truncate">SQLite Local Ativo</span>
+        </div>
+        <div class="mt-1 truncate text-[11px] text-emerald-400">Por Uilton Santos do Amaral</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Conteúdo Principal -->
+  <div class="flex min-w-0 flex-1 flex-col">
+    <header class="sticky top-0 z-20 flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 lg:px-6">
+      <div class="flex items-center gap-3">
+        <button id="headerToggleBtn" onclick="toggleSidebarExpand(event)"
+          title="Expandir ou recolher menu lateral"
+          class="rounded-lg border border-slate-200 p-2 text-slate-600 transition hover:bg-slate-100">
+          <i data-lucide="panel-left-open" class="h-5 w-5"></i>
+        </button>
+        <h2 id="pageTitle" class="truncate text-lg font-semibold text-slate-800">Dashboard</h2>
+      </div>
+      <div class="flex items-center gap-3 text-xs text-slate-500">
+        <span class="hidden md:inline">SEFAZ-BA • Moeda: BRL (R$)</span>
+        <button onclick="downloadSqliteBackup()" class="btn-secondary !px-2.5 !py-1.5 !text-xs" title="Baixar arquivo .sqlite">
+          <i data-lucide="download" class="h-3.5 w-3.5"></i>
+          <span class="hidden sm:inline">Backup .sqlite</span>
+        </button>
+      </div>
+    </header>
+
+    <main id="mainContent" class="flex-1 p-4 lg:p-6">
+      <div class="py-12 text-center text-sm text-slate-500">Inicializando banco SQLite local...</div>
+    </main>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex max-w-md flex-col gap-2"></div>
+
+<!-- Modal Genérico -->
+<div id="modalContainer" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4"></div>
+
+<!-- Folha oculta usada apenas na impressão / Salvar PDF -->
+<div id="printOnlySheet" class="hidden"></div>
+
+<script>
+// ============================================================================
+// 0. LOGO OFICIAL DO SISTEMA (SVG VETORIAL OFFLINE)
+// ============================================================================
+function getLogoSvg(sizeClass = "h-10 w-10") {
+  return `
+    <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" class="${sizeClass}">
+      <rect width="64" height="64" rx="16" fill="#059669"/>
+      <circle cx="32" cy="23" r="9" fill="#fbbf24"/>
+      <path d="M8 43C16 34 26 34 34 39C42 43 50 40 56 34V50C56 53.3137 53.3137 56 50 56H14C10.6863 56 8 53.3137 8 50V43Z" fill="#064e3b"/>
+      <path d="M8 48C17 42 28 43 38 48C45 51.5 51 49 56 44V50C56 53.3137 53.3137 56 50 56H14C10.6863 56 8 53.3137 8 50V48Z" fill="#34d399" fill-opacity="0.4"/>
+      <path d="M32 39V22" stroke="#ecfdf5" stroke-width="2.8" stroke-linecap="round"/>
+      <path d="M32 32C26 32 22 28 22 22C28 22 32 26 32 32Z" fill="#ecfdf5"/>
+      <path d="M32 27C38 27 42 23 42 17C36 17 32 21 32 27Z" fill="#bbf7d0"/>
+    </svg>
+  `;
+}
+
+// ============================================================================
+// 1. MOTOR SQLITE LOCAL (sql.js) + PERSISTÊNCIA AUTOMÁTICA NO INDEXEDDB
+// ============================================================================
+let SQL = null;
+let db = null;
+let currentPage = "dashboard";
+let cartItens = [];
+let editingProdId = null;
+let editingCliId = null;
+let editingVendaId = null;
+let editingVendaFormState = null;
+let lastLocalNfFeedback = null;
+
+// Controle do Menu Expansivo
+let sidebarExpanded = window.innerWidth >= 1280;
+let userToggledSidebar = false;
+
+const IDB_NAME = "SistemaRuralVendasDB";
+const IDB_STORE = "sqlite_store";
+const IDB_KEY = "database_bytes";
+
+function openIDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(IDB_NAME, 1);
+    req.onupgradeneeded = () => {
+      if (!req.result.objectStoreNames.contains(IDB_STORE)) {
+        req.result.createObjectStore(IDB_STORE);
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function loadBytesFromIDB() {
+  const idb = await openIDB();
+  return new Promise((resolve, reject) => {
+    const tx = idb.transaction(IDB_STORE, "readonly");
+    const req = tx.objectStore(IDB_STORE).get(IDB_KEY);
+    req.onsuccess = () => resolve(req.result || null);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function saveDbToIDB() {
+  if (!db) return;
+  const bytes = db.export();
+  const idb = await openIDB();
+  return new Promise((resolve, reject) => {
+    const tx = idb.transaction(IDB_STORE, "readwrite");
+    tx.objectStore(IDB_STORE).put(bytes, IDB_KEY);
+    tx.oncomplete = () => {
+      const el = document.getElementById("dbStatusText");
+      if (el) el.textContent = "SQLite Salvo (" + new Date().toLocaleTimeString("pt-BR") + ")";
+      resolve();
+    };
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+function createSchema() {
+  db.run(`
+    PRAGMA foreign_keys = ON;
+
+    CREATE TABLE IF NOT EXISTS emitentes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      tipo_pessoa TEXT NOT NULL CHECK (tipo_pessoa IN ('PF','PJ')),
+      cpf_cnpj TEXT NOT NULL,
+      nome_razao_social TEXT NOT NULL,
+      nome_fantasia TEXT,
+      inscricao_estadual TEXT,
+      inscricao_municipal TEXT,
+      regime_tributario TEXT NOT NULL DEFAULT 'produtor_rural_pf',
+      cep TEXT NOT NULL,
+      logradouro TEXT NOT NULL,
+      numero TEXT NOT NULL,
+      complemento TEXT,
+      bairro TEXT NOT NULL,
+      cidade TEXT NOT NULL,
+      codigo_ibge_municipio TEXT,
+      uf TEXT NOT NULL DEFAULT 'BA',
+      telefone TEXT,
+      email TEXT,
+      certificado_nome TEXT,
+      certificado_validade TEXT,
+      certificado_base64 TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+    );
+
+    CREATE TABLE IF NOT EXISTS configuracoes_fiscais (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      emitente_id INTEGER REFERENCES emitentes(id) ON DELETE CASCADE,
+      provedor TEXT NOT NULL DEFAULT 'focusnfe',
+      ambiente TEXT NOT NULL DEFAULT 'homologacao',
+      url_proxy TEXT,
+      api_token_homologacao TEXT,
+      api_token_producao TEXT,
+      certificado_senha TEXT,
+      serie_nfe INTEGER NOT NULL DEFAULT 1,
+      proximo_numero_nfe INTEGER NOT NULL DEFAULT 1,
+      serie_nfce INTEGER NOT NULL DEFAULT 1,
+      proximo_numero_nfce INTEGER NOT NULL DEFAULT 1,
+      csc_id TEXT,
+      csc_codigo TEXT,
+      informacoes_complementares_padrao TEXT DEFAULT 'Documento emitido pelo Sistema Rural de Vendas.',
+      updated_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+    );
+
+    CREATE TABLE IF NOT EXISTS produtos (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      codigo TEXT NOT NULL UNIQUE,
+      descricao TEXT NOT NULL,
+      unidade_medida TEXT NOT NULL DEFAULT 'UN',
+      preco_padrao REAL NOT NULL DEFAULT 0,
+      ncm TEXT NOT NULL,
+      cest TEXT,
+      cfop TEXT NOT NULL DEFAULT '5101',
+      cst_csosn TEXT NOT NULL DEFAULT '102',
+      origem_mercadoria TEXT NOT NULL DEFAULT '0',
+      situacao TEXT NOT NULL DEFAULT 'ativo' CHECK (situacao IN ('ativo','inativo')),
+      created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+    );
+
+    CREATE TABLE IF NOT EXISTS clientes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      tipo_pessoa TEXT NOT NULL CHECK (tipo_pessoa IN ('PF','PJ')),
+      cpf_cnpj TEXT NOT NULL UNIQUE,
+      nome_razao_social TEXT NOT NULL,
+      nome_fantasia TEXT,
+      inscricao_estadual TEXT,
+      telefone TEXT,
+      email TEXT,
+      cep TEXT,
+      logradouro TEXT,
+      numero TEXT,
+      complemento TEXT,
+      bairro TEXT,
+      cidade TEXT,
+      uf TEXT DEFAULT 'BA',
+      created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+    );
+
+    CREATE TABLE IF NOT EXISTS vendas (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      numero_venda INTEGER NOT NULL UNIQUE,
+      emitente_id INTEGER NOT NULL REFERENCES emitentes(id),
+      cliente_id INTEGER NOT NULL REFERENCES clientes(id),
+      data_venda TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+      quantidade_itens INTEGER NOT NULL DEFAULT 0,
+      valor_total REAL NOT NULL DEFAULT 0,
+      forma_pagamento TEXT NOT NULL CHECK (forma_pagamento IN ('dinheiro','pix','cartao_credito','cartao_debito','outros')),
+      observacoes TEXT,
+      status TEXT NOT NULL DEFAULT 'concluida'
+    );
+
+    CREATE TABLE IF NOT EXISTS venda_itens (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      venda_id INTEGER NOT NULL REFERENCES vendas(id) ON DELETE CASCADE,
+      produto_id INTEGER NOT NULL REFERENCES produtos(id),
+      codigo_produto TEXT NOT NULL,
+      descricao_produto TEXT NOT NULL,
+      unidade_medida TEXT NOT NULL,
+      ncm TEXT NOT NULL,
+      cest TEXT,
+      cfop TEXT NOT NULL,
+      cst_csosn TEXT NOT NULL,
+      origem_mercadoria TEXT NOT NULL,
+      quantidade REAL NOT NULL,
+      preco_unitario REAL NOT NULL,
+      subtotal REAL NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS notas_fiscais (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      venda_id INTEGER NOT NULL REFERENCES vendas(id),
+      emitente_id INTEGER NOT NULL REFERENCES emitentes(id),
+      modelo TEXT NOT NULL CHECK (modelo IN ('55','65')),
+      ambiente TEXT NOT NULL CHECK (ambiente IN ('homologacao','producao')),
+      provedor TEXT NOT NULL,
+      referencia_externa TEXT NOT NULL UNIQUE,
+      serie INTEGER,
+      numero INTEGER,
+      chave_acesso TEXT,
+      protocolo TEXT,
+      status TEXT NOT NULL DEFAULT 'pendente' CHECK (status IN ('pendente','processando','autorizada','rejeitada','cancelada','gerada','nao_validada')),
+      motivo_sefaz TEXT,
+      url_xml TEXT,
+      url_danfe TEXT,
+      xml_autorizado TEXT,
+      valor_total REAL NOT NULL,
+      justificativa_cancelamento TEXT,
+      emitida_em TEXT,
+      cancelada_em TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+    );
+
+    CREATE TABLE IF NOT EXISTS historico_operacoes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      entidade TEXT NOT NULL,
+      entidade_id INTEGER,
+      acao TEXT NOT NULL,
+      descricao TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+    );
+  `);
+
+  // Migração segura para bancos existentes que ainda possuem o CHECK antigo em notas_fiscais
+  const nfTableInfo = queryOne("SELECT sql FROM sqlite_master WHERE type='table' AND name='notas_fiscais'");
+  if (nfTableInfo && nfTableInfo.sql && !nfTableInfo.sql.includes("'nao_validada'")) {
+    db.run(`
+      PRAGMA foreign_keys = OFF;
+      BEGIN TRANSACTION;
+      ALTER TABLE notas_fiscais RENAME TO notas_fiscais_legacy;
+      CREATE TABLE notas_fiscais (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        venda_id INTEGER NOT NULL REFERENCES vendas(id),
+        emitente_id INTEGER NOT NULL REFERENCES emitentes(id),
+        modelo TEXT NOT NULL CHECK (modelo IN ('55','65')),
+        ambiente TEXT NOT NULL CHECK (ambiente IN ('homologacao','producao')),
+        provedor TEXT NOT NULL,
+        referencia_externa TEXT NOT NULL UNIQUE,
+        serie INTEGER,
+        numero INTEGER,
+        chave_acesso TEXT,
+        protocolo TEXT,
+        status TEXT NOT NULL DEFAULT 'pendente' CHECK (status IN ('pendente','processando','autorizada','rejeitada','cancelada','gerada','nao_validada')),
+        motivo_sefaz TEXT,
+        url_xml TEXT,
+        url_danfe TEXT,
+        xml_autorizado TEXT,
+        valor_total REAL NOT NULL,
+        justificativa_cancelamento TEXT,
+        emitida_em TEXT,
+        cancelada_em TEXT,
+        created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+      );
+      INSERT INTO notas_fiscais SELECT * FROM notas_fiscais_legacy;
+      DROP TABLE notas_fiscais_legacy;
+      COMMIT;
+      PRAGMA foreign_keys = ON;
+    `);
+  }
+}
+
+function queryAll(sql, params = []) {
+  const stmt = db.prepare(sql);
+  stmt.bind(params);
+  const rows = [];
+  while (stmt.step()) rows.push(stmt.getAsObject());
+  stmt.free();
+  return rows;
+}
+
+function queryOne(sql, params = []) {
+  const rows = queryAll(sql, params);
+  return rows.length ? rows[0] : null;
+}
+
+async function execWrite(sql, params = []) {
+  db.run(sql, params);
+  await saveDbToIDB();
+}
+
+function logOperacao(entidade, entidadeId, acao, descricao) {
+  db.run(
+    "INSERT INTO historico_operacoes (entidade, entidade_id, acao, descricao) VALUES (?, ?, ?, ?)",
+    [entidade, entidadeId || null, acao, descricao]
+  );
+}
+
+// ============================================================================
+// 2. UTILITÁRIOS E VALIDADORES
+// ============================================================================
+const MENU_ITEMS = [
+  { key: "dashboard", label: "Dashboard", icon: "layout-dashboard" },
+  { key: "emitente", label: "Emitente", icon: "building-2" },
+  { key: "produtos", label: "Produtos", icon: "package" },
+  { key: "clientes", label: "Clientes", icon: "users" },
+  { key: "nova-venda", label: "Nova Venda", icon: "shopping-cart" },
+  { key: "historico-vendas", label: "Histórico de Vendas", icon: "history" },
+  { key: "notas-fiscais", label: "Notas Fiscais", icon: "file-text" },
+  { key: "configuracoes", label: "Configurações", icon: "settings" },
+  { key: "sobre", label: "Sobre", icon: "info" },
+];
+
+const UFS = ["AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA","PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO"];
+const UNIDADES = ["UN","KG","G","L","ML","CX","M","SC","DZ","FD","TON"];
+const PAGAMENTOS = {
+  dinheiro: "Dinheiro",
+  pix: "PIX",
+  cartao_credito: "Cartão de Crédito",
+  cartao_debito: "Cartão de Débito",
+  outros: "Outros",
+};
+
+function esc(str) {
+  if (str === null || str === undefined) return "";
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
+function onlyDigits(s) {
+  return String(s || "").replace(/\D/g, "");
+}
+
+function roundMoney(v) {
+  return Math.round((Number(v) + Number.EPSILON) * 100) / 100;
+}
+
+function fmtMoney(v) {
+  return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(v) || 0);
+}
+
+function fmtDateTime(sqlDate) {
+  if (!sqlDate) return "-";
+  const d = new Date(sqlDate.replace(" ", "T"));
+  if (isNaN(d.getTime())) return sqlDate;
+  return d.toLocaleDateString("pt-BR") + " " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+}
+
+function fmtDoc(doc) {
+  const d = onlyDigits(doc);
+  if (d.length === 11) return d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
+  if (d.length === 14) return d.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, "$1.$2.$3/$4-$5");
+  return doc || "";
+}
+
+function isValidCPF(cpfInput) {
+  const cpf = onlyDigits(cpfInput);
+  if (cpf.length !== 11 || /^(\d)\1{10}$/.test(cpf)) return false;
+  let sum = 0;
+  for (let i = 0; i < 9; i++) sum += parseInt(cpf.charAt(i)) * (10 - i);
+  let rev = 11 - (sum % 11);
+  if (rev === 10 || rev === 11) rev = 0;
+  if (rev !== parseInt(cpf.charAt(9))) return false;
+  sum = 0;
+  for (let i = 0; i < 10; i++) sum += parseInt(cpf.charAt(i)) * (11 - i);
+  rev = 11 - (sum % 11);
+  if (rev === 10 || rev === 11) rev = 0;
+  return rev === parseInt(cpf.charAt(10));
+}
+
+function isValidCNPJ(cnpjInput) {
+  const cnpj = onlyDigits(cnpjInput);
+  if (cnpj.length !== 14 || /^(\d)\1{13}$/.test(cnpj)) return false;
+  const calc = (len) => {
+    let sum = 0, pos = len - 7;
+    for (let i = len; i >= 1; i--) {
+      sum += parseInt(cnpj.charAt(len - i)) * pos--;
+      if (pos < 2) pos = 9;
+    }
+    return sum % 11 < 2 ? 0 : 11 - (sum % 11);
+  };
+  return calc(12) === parseInt(cnpj.charAt(12)) && calc(13) === parseInt(cnpj.charAt(13));
+}
+
+function isValidCpfOrCnpj(doc, tipo) {
+  const d = onlyDigits(doc);
+  if (tipo === "PF") return isValidCPF(d);
+  if (tipo === "PJ") return isValidCNPJ(d);
+  return d.length === 11 ? isValidCPF(d) : d.length === 14 ? isValidCNPJ(d) : false;
+}
+
+function showToast(text, type = "success") {
+  const container = document.getElementById("toastContainer");
+  const div = document.createElement("div");
+  div.className = `flex items-start gap-2 rounded-xl border px-4 py-3 text-sm shadow-lg ${
+    type === "success"
+      ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+      : "border-red-200 bg-red-50 text-red-900"
+  }`;
+  div.innerHTML = `<span class="flex-1">${esc(text)}</span>`;
+  container.appendChild(div);
+  setTimeout(() => div.remove(), 4500);
+}
+
+function closeModal() {
+  const m = document.getElementById("modalContainer");
+  m.classList.add("hidden");
+  m.classList.remove("flex");
+  m.innerHTML = "";
+}
+
+function openModal(html) {
+  const m = document.getElementById("modalContainer");
+  m.innerHTML = html;
+  m.classList.remove("hidden");
+  m.classList.add("flex");
+  lucide.createIcons();
+}
+
+function confirmDialog(title, msg, onConfirm, confirmLabel = "Confirmar Exclusão") {
+  openModal(`
+    <div class="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
+      <h3 class="text-base font-semibold text-slate-900">${esc(title)}</h3>
+      <p class="mt-2 text-sm text-slate-600">${esc(msg)}</p>
+      <div class="mt-6 flex justify-end gap-2">
+        <button onclick="closeModal()" class="btn-secondary">Cancelar</button>
+        <button id="confirmBtnAction" class="btn-danger">${esc(confirmLabel)}</button>
+      </div>
+    </div>
+  `);
+  document.getElementById("confirmBtnAction").onclick = async () => {
+    closeModal();
+    await onConfirm();
+  };
+}
+
+// ============================================================================
+// 2B. ENVIO DE COMPROVANTE / NOTA FISCAL POR E-MAIL (GMAIL) E WHATSAPP
+// ============================================================================
+function formatPhoneWhatsApp(raw) {
+  const d = onlyDigits(raw);
+  if (d.length < 10) return null;
+  if (d.startsWith("55") && (d.length === 12 || d.length === 13)) return d;
+  if (d.length === 10 || d.length === 11) return "55" + d;
+  return d;
+}
+
+function buildGmailUrl(to, subject, body) {
+  return `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
+function buildMailtoUrl(to, subject, body) {
+  return `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
+function buildMensagemVendaOuNota(vendaId, notaId = null) {
+  let effectiveVendaId = vendaId;
+  if (!effectiveVendaId && notaId && notaId !== "draft") {
+    const nRow = queryOne("SELECT venda_id FROM notas_fiscais WHERE id = ?", [notaId]);
+    if (nRow) effectiveVendaId = nRow.venda_id;
+  }
+  const v = effectiveVendaId
+    ? queryOne(
+        `SELECT v.*, c.id AS cli_id, c.nome_razao_social, c.cpf_cnpj, c.email AS cli_email, c.telefone AS cli_telefone
+         FROM vendas v LEFT JOIN clientes c ON c.id = v.cliente_id WHERE v.id = ?`,
+        [effectiveVendaId]
+      )
+    : null;
+  if (!v) return null;
+  const itens = queryAll("SELECT * FROM venda_itens WHERE venda_id = ?", [effectiveVendaId]);
+  const e = queryOne("SELECT * FROM emitentes LIMIT 1");
+  let nota = null;
+  if (notaId && notaId !== "draft") {
+    nota = queryOne("SELECT * FROM notas_fiscais WHERE id = ?", [notaId]);
+  } else if (notaId === "draft" && lastLocalNfFeedback?.previewData?.nota) {
+    nota = lastLocalNfFeedback.previewData.nota;
+  } else {
+    nota = queryOne("SELECT * FROM notas_fiscais WHERE venda_id = ? ORDER BY id DESC LIMIT 1", [effectiveVendaId]);
+  }
+
+  const nomeEmitente = e ? e.nome_razao_social : "Sistema Rural de Vendas";
+  const linhas = [];
+
+  if (nota && (nota.status === "autorizada" || nota.status === "gerada")) {
+    const tipoDoc = nota.modelo === "55" ? "NF-e (Modelo 55)" : "NFC-e (Modelo 65)";
+    linhas.push(nota.status === "autorizada" ? `*${tipoDoc} AUTORIZADA*` : `*${tipoDoc} GERADA LOCALMENTE (SEM ENVIO SEFAZ)*`);
+    linhas.push(`Emitente: ${nomeEmitente}`);
+    if (e) linhas.push(`CPF/CNPJ: ${fmtDoc(e.cpf_cnpj)}${e.inscricao_estadual ? " | IE: " + e.inscricao_estadual : ""}`);
+    linhas.push(`Numero / Serie: ${nota.numero || "-"} / ${nota.serie || "-"}`);
+    if (nota.chave_acesso) linhas.push(`Chave de Acesso: ${nota.chave_acesso}`);
+    if (nota.protocolo) linhas.push(`Protocolo: ${nota.protocolo}`);
+    if (nota.url_danfe) linhas.push(`DANFE (PDF): ${nota.url_danfe}`);
+    if (nota.url_xml) linhas.push(`XML Autorizado: ${nota.url_xml}`);
+    linhas.push("----------------------------------------");
+  } else if (nota && nota.status === "nao_validada") {
+    const tipoDoc = nota.modelo === "55" ? "NF-e (Modelo 55)" : "NFC-e (Modelo 65)";
+    linhas.push(`*${tipoDoc} - NF NAO VALIDADA (DOCUMENTO PARA CONFERENCIA)*`);
+    linhas.push(`Emitente: ${nomeEmitente}`);
+    if (e) linhas.push(`CPF/CNPJ: ${fmtDoc(e.cpf_cnpj)}${e.inscricao_estadual ? " | IE: " + e.inscricao_estadual : ""}`);
+    if (nota.numero || nota.serie) linhas.push(`Numero / Serie: ${nota.numero || "-"} / ${nota.serie || "-"}`);
+    if (nota.motivo_sefaz) linhas.push(`Observacao: ${nota.motivo_sefaz}`);
+    linhas.push("----------------------------------------");
+  } else {
+    linhas.push("*COMPROVANTE SIMPLES DE VENDA (NAO FISCAL)*");
+    linhas.push(`Emitente: ${nomeEmitente}`);
+    if (e) linhas.push(`CPF/CNPJ: ${fmtDoc(e.cpf_cnpj)}`);
+    if (nota) linhas.push(`Status da Nota: ${nota.status.toUpperCase()}`);
+    linhas.push("----------------------------------------");
+  }
+
+  linhas.push(`Pedido / Venda N°: #${v.numero_venda}`);
+  linhas.push(`Data: ${fmtDateTime(v.data_venda)}`);
+  linhas.push(`Cliente: ${v.nome_razao_social || "-"} (${fmtDoc(v.cpf_cnpj)})`);
+  linhas.push(`Pagamento: ${PAGAMENTOS[v.forma_pagamento] || v.forma_pagamento}`);
+  linhas.push("");
+  linhas.push("*ITENS DO PEDIDO:*");
+  itens.forEach((it, i) => {
+    linhas.push(`${i + 1}. ${it.descricao_produto} — ${it.quantidade} ${it.unidade_medida} x ${fmtMoney(it.preco_unitario)} = ${fmtMoney(it.subtotal)}`);
+  });
+  linhas.push("");
+  linhas.push(`*VALOR TOTAL: ${fmtMoney(v.valor_total)}*`);
+  if (v.observacoes) linhas.push(`Obs.: ${v.observacoes}`);
+  linhas.push("");
+  linhas.push("Enviado via Sistema Rural de Vendas.");
+
+  const assunto = nota && (nota.status === "autorizada" || nota.status === "gerada")
+    ? `Nota Fiscal #${nota.numero || v.numero_venda} - ${nomeEmitente}`
+    : nota && nota.status === "nao_validada"
+    ? `Espelho NF (Não Validada) - Pedido #${v.numero_venda} - ${nomeEmitente}`
+    : `Nota / Comprovante Pedido #${v.numero_venda} - ${nomeEmitente}`;
+
+  return {
+    venda: v,
+    nota,
+    assunto,
+    texto: linhas.join("\n"),
+    emailCliente: v.cli_email || "",
+    telefoneCliente: v.cli_telefone || "",
+  };
+}
+
+function getPdfBlobForVendaOuNota(vendaId, notaId = null) {
+  if (notaId && notaId !== "draft") {
+    const data = getLocalDanfeData(notaId);
+    if (data && data.nota) {
+      return {
+        blob: buildDanfePdfBlobLocal(data.nota, data.emitente, data.venda, data.cliente, data.itens, data.extraIssues || []),
+        filename: data.nota.status === "nao_validada"
+          ? `NF_NAO_VALIDADA_Venda_${data.venda ? data.venda.numero_venda : notaId}.pdf`
+          : `DANFE_NF_${data.nota.numero || notaId}_Serie_${data.nota.serie || 1}.pdf`,
+      };
+    }
+  }
+  const latestNota = vendaId ? queryOne("SELECT id FROM notas_fiscais WHERE venda_id=? ORDER BY id DESC LIMIT 1", [vendaId]) : null;
+  if (latestNota) {
+    return getPdfBlobForVendaOuNota(vendaId, latestNota.id);
+  }
+  if (notaId === "draft" && lastLocalNfFeedback?.previewData?.nota) {
+    const d = lastLocalNfFeedback.previewData;
+    return {
+      blob: buildDanfePdfBlobLocal(d.nota, d.emitente, d.venda, d.cliente, d.itens, d.extraIssues || []),
+      filename: `NF_NAO_VALIDADA_Venda_${d.venda ? d.venda.numero_venda : "rascunho"}.pdf`,
+    };
+  }
+  // Caso ainda não exista registro na tabela notas_fiscais, gera um PDF espelho na hora
+  const v = vendaId ? queryOne("SELECT * FROM vendas WHERE id=?", [vendaId]) : null;
+  if (!v) return null;
+  const emitente = queryOne("SELECT * FROM emitentes LIMIT 1");
+  const cliente = queryOne("SELECT * FROM clientes WHERE id=?", [v.cliente_id]);
+  const itens = queryAll("SELECT * FROM venda_itens WHERE venda_id=?", [v.id]);
+  const check = validateParametrizacaoGeracaoNF("55", "Venda de produção do estabelecimento", v.id);
+  const notaTemp = {
+    modelo: "55",
+    serie: check.config ? Number(check.config.serie_nfe) : 1,
+    numero: check.config ? Number(check.config.proximo_numero_nfe) : v.numero_venda,
+    ambiente: check.config ? check.config.ambiente : "homologacao",
+    chave_acesso: "",
+    status: check.valid ? "gerada" : "nao_validada",
+    valor_total: v.valor_total,
+  };
+  return {
+    blob: buildDanfePdfBlobLocal(notaTemp, emitente, v, cliente, itens, check.issues || ["Nota ainda não emitida; PDF espelho gerado para envio."]),
+    filename: `NF_Pedido_${v.numero_venda}.pdf`,
+  };
+}
+
+function baixarPdfParaEnvio(vendaId, notaId = null) {
+  const res = getPdfBlobForVendaOuNota(vendaId, notaId);
+  if (!res) {
+    showToast("Não foi possível gerar o PDF desta nota.", "error");
+    return;
+  }
+  const url = URL.createObjectURL(res.blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = res.filename;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast(`PDF "${res.filename}" baixado! Agora você pode anexá-lo na mensagem.`);
+}
+
+async function compartilharPdfNativo(vendaId, notaId = null, titulo = "Nota Fiscal", texto = "") {
+  const res = getPdfBlobForVendaOuNota(vendaId, notaId);
+  if (!res) { showToast("PDF indisponível.", "error"); return; }
+  const file = new File([res.blob], res.filename, { type: "application/pdf" });
+  if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ title: titulo, text: texto, files: [file] });
+      showToast("Nota Fiscal compartilhada com o PDF!");
+      return;
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+    }
+  }
+  baixarPdfParaEnvio(vendaId, notaId);
+}
+
+function copiarTextoEnvio(textareaId) {
+  const el = document.getElementById(textareaId);
+  if (!el) return;
+  navigator.clipboard.writeText(el.value).then(() => {
+    showToast("Dados da Nota Fiscal copiados!");
+  }).catch(() => {
+    el.select();
+    document.execCommand("copy");
+    showToast("Dados copiados!");
+  });
+}
+
+function enviarPorGmail(vendaId, notaId = null) {
+  const dados = buildMensagemVendaOuNota(vendaId, notaId);
+  if (!dados) return;
+  const notaArg = notaId === "draft" ? "'draft'" : (notaId || (dados.nota?.id || "null"));
+  const canSharePdf = Boolean(navigator.share && navigator.canShare);
+
+  openModal(`
+    <div class="w-full max-w-lg rounded-xl bg-white p-6 shadow-xl">
+      <div class="mb-3 flex items-center justify-between border-b pb-2">
+        <h3 class="flex items-center gap-2 text-base font-semibold text-slate-900">
+          <i data-lucide="mail" class="h-4 w-4 text-red-600"></i> Enviar Nota Fiscal por E-mail
+        </h3>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="h-5 w-5"></i></button>
+      </div>
+      <div class="space-y-3 text-sm">
+        <div>
+          <label class="mb-1 block text-xs font-medium text-slate-600">E-mail do destinatário (${esc(dados.venda.nome_razao_social)})</label>
+          <input id="contatoEnvioInput" type="email" value="${esc(dados.emailCliente)}" placeholder="cliente@gmail.com" class="input-field" />
+          <label class="mt-1.5 flex items-center gap-2 text-xs text-slate-600">
+            <input id="salvarContatoCheck" type="checkbox" ${dados.emailCliente ? "" : "checked"} class="rounded border-slate-300" />
+            Salvar/atualizar este e-mail no cadastro do cliente
+          </label>
+        </div>
+        <div>
+          <label class="mb-1 block text-xs font-medium text-slate-600">Assunto</label>
+          <input id="assuntoEnvioInput" value="${esc(dados.assunto)}" class="input-field" />
+        </div>
+        <div>
+          <label class="mb-1 block text-xs font-medium text-slate-600">Mensagem da Nota Fiscal</label>
+          <textarea id="textoEnvioInput" rows="7" class="input-field font-mono !text-xs">${esc(dados.texto)}</textarea>
+        </div>
+        <div class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span>Para enviar o arquivo em anexo, baixe o PDF e anexe no e-mail:</span>
+            <button type="button" onclick="baixarPdfParaEnvio(${dados.venda.id}, ${notaArg})" class="btn-secondary !border-amber-300 !px-2.5 !py-1 !text-xs !text-amber-900">
+              <i data-lucide="file-down" class="h-3.5 w-3.5"></i> Baixar PDF da NF
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="mt-5 flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="copiarTextoEnvio('textoEnvioInput')" class="btn-secondary !px-3 !py-1.5 !text-xs">
+            <i data-lucide="copy" class="h-3.5 w-3.5"></i> Copiar Texto
+          </button>
+          ${canSharePdf ? `<button type="button" onclick="compartilharPdfNativo(${dados.venda.id}, ${notaArg}, document.getElementById('assuntoEnvioInput').value, document.getElementById('textoEnvioInput').value)" class="btn-secondary !px-3 !py-1.5 !text-xs"><i data-lucide="share-2" class="h-3.5 w-3.5"></i> Compartilhar PDF</button>` : ""}
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="closeModal()" class="btn-secondary !px-3 !py-1.5 !text-xs">Fechar</button>
+          <button type="button" id="btnAbrirMailto" class="btn-secondary !px-3 !py-1.5 !text-xs">App de E-mail</button>
+          <button type="button" id="btnConfirmarEnvio" class="btn-primary !bg-red-600 hover:!bg-red-700 !px-3 !py-1.5 !text-xs">
+            <i data-lucide="mail" class="h-3.5 w-3.5"></i> Abrir Gmail
+          </button>
+        </div>
+      </div>
+    </div>
+  `);
+
+  const salvarEmailSeMarcado = async (email) => {
+    const salvar = document.getElementById("salvarContatoCheck").checked;
+    if (salvar && dados.venda.cli_id && email && email !== dados.emailCliente) {
+      await execWrite("UPDATE clientes SET email=?, updated_at=datetime('now','localtime') WHERE id=?", [email, dados.venda.cli_id]);
+    }
+  };
+
+  const abrirLinkExterno = (url) => {
+    const a = document.createElement("a");
+    a.href = url;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    a.click();
+  };
+
+  document.getElementById("btnConfirmarEnvio").onclick = async () => {
+    const email = document.getElementById("contatoEnvioInput").value.trim();
+    const assunto = document.getElementById("assuntoEnvioInput").value.trim() || dados.assunto;
+    const texto = document.getElementById("textoEnvioInput").value;
+    if (!email || !email.includes("@")) {
+      showToast("Informe um e-mail válido.", "error");
+      return;
+    }
+    await salvarEmailSeMarcado(email);
+    abrirLinkExterno(buildGmailUrl(email, assunto, texto));
+    showToast(`Gmail aberto para ${email}!`);
+    closeModal();
+  };
+
+  document.getElementById("btnAbrirMailto").onclick = async () => {
+    const email = document.getElementById("contatoEnvioInput").value.trim();
+    const assunto = document.getElementById("assuntoEnvioInput").value.trim() || dados.assunto;
+    const texto = document.getElementById("textoEnvioInput").value;
+    if (!email || !email.includes("@")) {
+      showToast("Informe um e-mail válido.", "error");
+      return;
+    }
+    await salvarEmailSeMarcado(email);
+    abrirLinkExterno(buildMailtoUrl(email, assunto, texto));
+    showToast(`Abrindo aplicativo de e-mail para ${email}...`);
+    closeModal();
+  };
+}
+
+function enviarPorWhatsApp(vendaId, notaId = null) {
+  const dados = buildMensagemVendaOuNota(vendaId, notaId);
+  if (!dados) return;
+  const notaArg = notaId === "draft" ? "'draft'" : (notaId || (dados.nota?.id || "null"));
+  const canSharePdf = Boolean(navigator.share && navigator.canShare);
+
+  openModal(`
+    <div class="w-full max-w-lg rounded-xl bg-white p-6 shadow-xl">
+      <div class="mb-3 flex items-center justify-between border-b pb-2">
+        <h3 class="flex items-center gap-2 text-base font-semibold text-slate-900">
+          <i data-lucide="message-circle" class="h-4 w-4 text-emerald-600"></i> Enviar Nota Fiscal por WhatsApp
+        </h3>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="h-5 w-5"></i></button>
+      </div>
+      <div class="space-y-3 text-sm">
+        <div>
+          <label class="mb-1 block text-xs font-medium text-slate-600">WhatsApp do cliente (${esc(dados.venda.nome_razao_social)}) com DDD</label>
+          <input id="contatoEnvioInput" type="tel" value="${esc(dados.telefoneCliente)}" placeholder="(71) 99999-9999" class="input-field" />
+          <label class="mt-1.5 flex items-center gap-2 text-xs text-slate-600">
+            <input id="salvarContatoCheck" type="checkbox" ${dados.telefoneCliente ? "" : "checked"} class="rounded border-slate-300" />
+            Salvar/atualizar este telefone no cadastro do cliente
+          </label>
+        </div>
+        <div>
+          <label class="mb-1 block text-xs font-medium text-slate-600">Mensagem da Nota Fiscal</label>
+          <textarea id="textoEnvioInput" rows="7" class="input-field font-mono !text-xs">${esc(dados.texto)}</textarea>
+        </div>
+        <div class="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span>Baixe o PDF caso queira arrastar/anexar o arquivo na conversa do WhatsApp:</span>
+            <button type="button" onclick="baixarPdfParaEnvio(${dados.venda.id}, ${notaArg})" class="btn-secondary !border-emerald-300 !px-2.5 !py-1 !text-xs !text-emerald-900">
+              <i data-lucide="file-down" class="h-3.5 w-3.5"></i> Baixar PDF da NF
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="mt-5 flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="copiarTextoEnvio('textoEnvioInput')" class="btn-secondary !px-3 !py-1.5 !text-xs">
+            <i data-lucide="copy" class="h-3.5 w-3.5"></i> Copiar Texto
+          </button>
+          ${canSharePdf ? `<button type="button" onclick="compartilharPdfNativo(${dados.venda.id}, ${notaArg}, '${esc(dados.assunto)}', document.getElementById('textoEnvioInput').value)" class="btn-secondary !px-3 !py-1.5 !text-xs"><i data-lucide="share-2" class="h-3.5 w-3.5"></i> Compartilhar PDF</button>` : ""}
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="closeModal()" class="btn-secondary !px-3 !py-1.5 !text-xs">Fechar</button>
+          <button type="button" id="btnConfirmarEnvio" class="btn-primary !px-3 !py-1.5 !text-xs">
+            <i data-lucide="message-circle" class="h-3.5 w-3.5"></i> Abrir WhatsApp
+          </button>
+        </div>
+      </div>
+    </div>
+  `);
+
+  document.getElementById("btnConfirmarEnvio").onclick = async () => {
+    const foneRaw = document.getElementById("contatoEnvioInput").value.trim();
+    const salvar = document.getElementById("salvarContatoCheck").checked;
+    const texto = document.getElementById("textoEnvioInput").value;
+    const foneZap = formatPhoneWhatsApp(foneRaw);
+    if (!foneZap) {
+      showToast("Informe um telefone válido com DDD (ex: 71999999999).", "error");
+      return;
+    }
+    if (salvar && dados.venda.cli_id && foneRaw !== dados.telefoneCliente) {
+      await execWrite("UPDATE clientes SET telefone=?, updated_at=datetime('now','localtime') WHERE id=?", [foneRaw, dados.venda.cli_id]);
+    }
+    const url = `https://wa.me/${foneZap}?text=${encodeURIComponent(texto)}`;
+    const a = document.createElement("a");
+    a.href = url;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    a.click();
+    showToast(`WhatsApp aberto para ${foneRaw}!`);
+    closeModal();
+  };
+}
+
+// ============================================================================
+// 3. BACKUP, RESTAURAÇÃO E RESET DO BANCO .SQLITE
+// ============================================================================
+function downloadSqliteBackup() {
+  if (!db) return;
+  const bytes = db.export();
+  const blob = new Blob([bytes], { type: "application/x-sqlite3" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `sistema-rural-vendas-${new Date().toISOString().slice(0,10)}.sqlite`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast("Arquivo .sqlite baixado com sucesso!");
+}
+
+async function restoreSqliteBackup(input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  try {
+    const buf = await file.arrayBuffer();
+    const u8 = new Uint8Array(buf);
+    const testDb = new SQL.Database(u8);
+    const check = testDb.exec("SELECT name FROM sqlite_master WHERE type='table' AND name='vendas'");
+    if (!check.length) {
+      testDb.close();
+      showToast("Arquivo .sqlite inválido para este sistema.", "error");
+      return;
+    }
+    db.close();
+    db = testDb;
+    createSchema();
+    await saveDbToIDB();
+    showToast("Banco de dados restaurado com sucesso!");
+    navigate(currentPage);
+  } catch (err) {
+    showToast("Erro ao ler arquivo .sqlite: " + err.message, "error");
+  }
+}
+
+function zerarBancoDados() {
+  confirmDialog(
+    "Zerar Banco de Dados",
+    "ATENÇÃO: Isso apagará permanentemente todos os emitentes, produtos, clientes, vendas e notas fiscais salvos neste navegador. Deseja realmente deixar o sistema zerado?",
+    async () => {
+      db.close();
+      db = new SQL.Database();
+      createSchema();
+      cartItens = [];
+      editingVendaId = null;
+      editingVendaFormState = null;
+      await saveDbToIDB();
+      showToast("Sistema zerado com sucesso! Pronto para novo uso.");
+      navigate("dashboard");
+    },
+    "Sim, Zerar Tudo"
+  );
+}
+
+// ============================================================================
+// 4. NAVEGAÇÃO E MENU LATERAL EXPANSIVO
+// ============================================================================
+function toggleSidebarExpand(event) {
+  if (event) event.stopPropagation();
+  userToggledSidebar = true;
+  sidebarExpanded = !sidebarExpanded;
+  applySidebarState();
+}
+
+function collapseSidebar() {
+  userToggledSidebar = true;
+  sidebarExpanded = false;
+  applySidebarState();
+}
+
+function handleSidebarBgClick(event) {
+  if (!sidebarExpanded && !event.target.closest("button")) {
+    userToggledSidebar = true;
+    sidebarExpanded = true;
+    applySidebarState();
+  }
+}
+
+function applySidebarState() {
+  const sb = document.getElementById("sidebar");
+  const spacer = document.getElementById("sidebarSpacer");
+  const ov = document.getElementById("mobileOverlay");
+  const brandBox = document.getElementById("brandBox");
+  const brandMiniLogo = document.getElementById("brandMiniLogo");
+  const brandText = document.getElementById("brandText");
+  const footerInfo = document.getElementById("sidebarFooterInfo");
+  const footerIcon = document.getElementById("sidebarFooterIcon");
+  const sidebarToggleBtn = document.getElementById("sidebarToggleBtn");
+  const headerToggleBtn = document.getElementById("headerToggleBtn");
+  const isSmallScreen = window.innerWidth < 1024;
+
+  if (sidebarExpanded) {
+    sb.classList.remove("w-16");
+    sb.classList.add("w-64");
+    if (isSmallScreen) {
+      sb.classList.remove("sticky");
+      sb.classList.add("fixed", "inset-y-0", "left-0");
+      ov.classList.remove("hidden");
+      spacer.classList.remove("hidden");
+    } else {
+      sb.classList.remove("fixed", "inset-y-0", "left-0");
+      sb.classList.add("sticky", "top-0", "h-screen");
+      ov.classList.add("hidden");
+      spacer.classList.add("hidden");
+    }
+    brandMiniLogo.classList.add("hidden");
+    brandText.classList.remove("hidden");
+    brandText.classList.add("flex");
+    brandBox.classList.remove("flex-col", "gap-2.5", "px-2", "py-3");
+    brandBox.classList.add("justify-between", "px-4", "py-4");
+    footerInfo.classList.remove("hidden");
+    footerIcon.classList.add("hidden");
+    sidebarToggleBtn.innerHTML = '<i data-lucide="chevrons-left" class="h-4 w-4"></i>';
+    sidebarToggleBtn.title = "Recolher menu";
+    headerToggleBtn.innerHTML = '<i data-lucide="panel-left-close" class="h-5 w-5"></i>';
+  } else {
+    sb.classList.remove("w-64", "fixed", "inset-y-0", "left-0");
+    sb.classList.add("w-16", "sticky", "top-0", "h-screen");
+    ov.classList.add("hidden");
+    spacer.classList.add("hidden");
+    brandMiniLogo.classList.remove("hidden");
+    brandText.classList.add("hidden");
+    brandText.classList.remove("flex");
+    brandBox.classList.remove("justify-between", "px-4", "py-4");
+    brandBox.classList.add("flex-col", "gap-2.5", "px-2", "py-3");
+    footerInfo.classList.add("hidden");
+    footerIcon.classList.remove("hidden");
+    sidebarToggleBtn.innerHTML = '<i data-lucide="chevrons-right" class="h-4 w-4"></i>';
+    sidebarToggleBtn.title = "Expandir menu";
+    headerToggleBtn.innerHTML = '<i data-lucide="panel-left-open" class="h-5 w-5"></i>';
+  }
+
+  renderMenu();
+  lucide.createIcons();
+}
+
+window.addEventListener("resize", () => {
+  if (!userToggledSidebar) {
+    const shouldExpand = window.innerWidth >= 1280;
+    if (shouldExpand !== sidebarExpanded) {
+      sidebarExpanded = shouldExpand;
+      applySidebarState();
+    }
+  } else {
+    applySidebarState();
+  }
+});
+
+function renderMenu() {
+  const nav = document.getElementById("menuNav");
+  nav.innerHTML = MENU_ITEMS.map((item) => {
+    const active = currentPage === item.key;
+    if (sidebarExpanded) {
+      return `
+        <button onclick="navigate('${item.key}')" title="${item.label}"
+          class="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition ${
+            active ? "bg-emerald-700 text-white shadow-sm" : "text-emerald-100/80 hover:bg-emerald-900 hover:text-white"
+          }">
+          <i data-lucide="${item.icon}" class="h-4 w-4 shrink-0"></i>
+          <span class="truncate">${item.label}</span>
+        </button>
+      `;
+    }
+    return `
+      <button onclick="navigate('${item.key}')" title="${item.label}"
+        class="flex w-full items-center justify-center rounded-lg px-2 py-2.5 transition ${
+          active ? "bg-emerald-700 text-white shadow-sm" : "text-emerald-100/80 hover:bg-emerald-900 hover:text-white"
+        }">
+        <i data-lucide="${item.icon}" class="h-5 w-5 shrink-0"></i>
+      </button>
+    `;
+  }).join("");
+}
+
+function navigate(page) {
+  currentPage = page;
+  if (window.innerWidth < 1024 && sidebarExpanded) {
+    sidebarExpanded = false;
+  }
+  applySidebarState();
+
+  const item = MENU_ITEMS.find((m) => m.key === page);
+  document.getElementById("pageTitle").textContent = item ? item.label : "Sistema Rural";
+
+  if (page === "dashboard") renderDashboard();
+  else if (page === "emitente") renderEmitente();
+  else if (page === "produtos") renderProdutos();
+  else if (page === "clientes") renderClientes();
+  else if (page === "nova-venda") renderNovaVenda();
+  else if (page === "historico-vendas") renderHistoricoVendas();
+  else if (page === "notas-fiscais") renderNotasFiscais();
+  else if (page === "configuracoes") renderConfiguracoes();
+  else if (page === "sobre") renderSobre();
+
+  lucide.createIcons();
+}
+
+// ============================================================================
+// 5. MÓDULO: DASHBOARD
+// ============================================================================
+function renderDashboard() {
+  const hoje = new Date().toISOString().slice(0, 10);
+  const mesAtual = hoje.slice(0, 7);
+
+  const vendasHoje = queryOne(
+    "SELECT COALESCE(SUM(valor_total),0) AS total FROM vendas WHERE status='concluida' AND substr(data_venda,1,10)=?",
+    [hoje]
+  ).total;
+  const vendasMesRow = queryOne(
+    "SELECT COALESCE(SUM(valor_total),0) AS total, COUNT(*) AS qtd FROM vendas WHERE status='concluida' AND substr(data_venda,1,7)=?",
+    [mesAtual]
+  );
+  const notasAut = queryOne("SELECT COUNT(*) AS qtd FROM notas_fiscais WHERE status='autorizada'").qtd;
+  const notasPend = queryOne(
+    "SELECT COUNT(*) AS qtd FROM notas_fiscais WHERE status IN ('pendente','processando','rejeitada')"
+  ).qtd;
+
+  const ultimas = queryAll(`
+    SELECT v.*, c.nome_razao_social AS cliente_nome
+    FROM vendas v
+    LEFT JOIN clientes c ON c.id = v.cliente_id
+    ORDER BY v.data_venda DESC, v.id DESC LIMIT 6
+  `);
+
+  const dias = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const key = d.toISOString().slice(0, 10);
+    const label = d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+    const row = queryOne(
+      "SELECT COALESCE(SUM(valor_total),0) AS total FROM vendas WHERE status='concluida' AND substr(data_venda,1,10)=?",
+      [key]
+    );
+    dias.push({ label, total: Number(row.total) });
+  }
+  const maxVal = Math.max(...dias.map((d) => d.total), 1);
+
+  document.getElementById("mainContent").innerHTML = `
+    <div class="space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-emerald-800 p-5 text-white shadow-sm">
+        <div class="flex items-center gap-3.5">
+          ${getLogoSvg("h-12 w-12 shrink-0 rounded-xl shadow")}
+          <div>
+            <h3 class="text-lg font-bold">Sistema Rural de Vendas</h3>
+            <p class="text-sm text-emerald-100">Banco SQLite local operando normalmente • Acompanhe vendas e situação fiscal.</p>
+          </div>
+        </div>
+        <button onclick="navigate('nova-venda')" class="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-emerald-900 shadow hover:bg-emerald-50">
+          <i data-lucide="plus-circle" class="h-4 w-4"></i>
+          Registrar Nova Venda
+        </button>
+      </div>
+
+      <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        <div class="card">
+          <div class="text-xs font-medium uppercase text-slate-500">Vendas Hoje</div>
+          <div class="mt-2 text-2xl font-bold text-slate-900">${fmtMoney(vendasHoje)}</div>
+        </div>
+        <div class="card">
+          <div class="text-xs font-medium uppercase text-slate-500">Vendas no Mês</div>
+          <div class="mt-2 text-2xl font-bold text-slate-900">${fmtMoney(vendasMesRow.total)}</div>
+        </div>
+        <div class="card">
+          <div class="text-xs font-medium uppercase text-slate-500">Qtd. Vendas (Mês)</div>
+          <div class="mt-2 text-2xl font-bold text-slate-900">${vendasMesRow.qtd}</div>
+        </div>
+        <div class="card">
+          <div class="text-xs font-medium uppercase text-slate-500">Notas Autorizadas</div>
+          <div class="mt-2 text-2xl font-bold text-emerald-700">${notasAut}</div>
+        </div>
+        <div class="card">
+          <div class="text-xs font-medium uppercase text-slate-500">Pendentes / Rejeitadas</div>
+          <div class="mt-2 text-2xl font-bold text-amber-600">${notasPend}</div>
+        </div>
+      </div>
+
+      <div class="grid gap-6 lg:grid-cols-2">
+        <div class="card">
+          <h4 class="mb-4 text-sm font-semibold text-slate-800">Vendas dos Últimos 7 Dias</h4>
+          <div class="flex h-52 items-end gap-3 pt-4">
+            ${dias.map((d) => {
+              const pct = d.total > 0 ? Math.max(8, Math.round((d.total / maxVal) * 100)) : 4;
+              return `
+                <div class="flex flex-1 flex-col items-center gap-2">
+                  <div class="text-[11px] font-medium text-slate-600">${d.total > 0 ? fmtMoney(d.total) : "-"}</div>
+                  <div class="flex h-36 w-full items-end rounded-lg bg-slate-100 p-1">
+                    <div style="height:${pct}%" class="w-full rounded-md ${d.total > 0 ? "bg-emerald-600" : "bg-slate-200"}"></div>
+                  </div>
+                  <span class="text-xs text-slate-500">${d.label}</span>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="mb-4 flex items-center justify-between">
+            <h4 class="text-sm font-semibold text-slate-800">Últimas Vendas Realizadas</h4>
+            <button onclick="navigate('historico-vendas')" class="text-xs font-medium text-emerald-700 hover:underline">Ver todas</button>
+          </div>
+          ${
+            ultimas.length === 0
+              ? '<p class="py-8 text-center text-sm text-slate-500">Nenhuma venda registrada ainda.</p>'
+              : `<div class="divide-y divide-slate-100">
+                  ${ultimas.map((v) => `
+                    <div class="flex items-center justify-between py-2.5 text-sm">
+                      <div>
+                        <div class="font-medium text-slate-800">#${v.numero_venda} — ${esc(v.cliente_nome || "Cliente")}</div>
+                        <div class="text-xs text-slate-500">${fmtDateTime(v.data_venda)} • ${PAGAMENTOS[v.forma_pagamento] || v.forma_pagamento}</div>
+                      </div>
+                      <div class="font-semibold text-slate-900">${fmtMoney(v.valor_total)}</div>
+                    </div>
+                  `).join("")}
+                </div>`
+          }
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ============================================================================
+// 6. MÓDULO: EMITENTE
+// ============================================================================
+function renderEmitente() {
+  const e = queryOne("SELECT * FROM emitentes LIMIT 1") || {
+    tipo_pessoa: "PF", cpf_cnpj: "", nome_razao_social: "", nome_fantasia: "",
+    inscricao_estadual: "", inscricao_municipal: "", regime_tributario: "produtor_rural_pf",
+    cep: "", logradouro: "", numero: "", complemento: "", bairro: "",
+    cidade: "", codigo_ibge_municipio: "", uf: "BA", telefone: "", email: "",
+    certificado_nome: "", certificado_validade: "", certificado_base64: ""
+  };
+
+  document.getElementById("mainContent").innerHTML = `
+    <form id="emitenteForm" class="mx-auto max-w-4xl space-y-6">
+      <div class="card space-y-4">
+        <div class="border-b border-slate-100 pb-3">
+          <h3 class="text-base font-semibold text-slate-900">Identificação do Emitente (SEFAZ-BA)</h3>
+          <p class="text-xs text-slate-500">Utilizado automaticamente nas vendas, comprovantes e notas fiscais.</p>
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-3">
+          <div>
+            <label class="mb-1 block text-sm font-medium">Modalidade *</label>
+            <select name="tipo_pessoa" class="input-field">
+              <option value="PF" ${e.tipo_pessoa === "PF" ? "selected" : ""}>Pessoa Física (CPF / Produtor Rural)</option>
+              <option value="PJ" ${e.tipo_pessoa === "PJ" ? "selected" : ""}>Pessoa Jurídica (CNPJ)</option>
+            </select>
+          </div>
+          <div>
+            <label class="mb-1 block text-sm font-medium">CPF / CNPJ *</label>
+            <input name="cpf_cnpj" required value="${esc(e.cpf_cnpj)}" placeholder="Somente números ou formatado" class="input-field" />
+          </div>
+          <div>
+            <label class="mb-1 block text-sm font-medium">Regime Tributário *</label>
+            <select name="regime_tributario" class="input-field">
+              <option value="produtor_rural_pf" ${e.regime_tributario === "produtor_rural_pf" ? "selected" : ""}>Produtor Rural (CPF)</option>
+              <option value="simples_nacional" ${e.regime_tributario === "simples_nacional" ? "selected" : ""}>Simples Nacional</option>
+              <option value="mei" ${e.regime_tributario === "mei" ? "selected" : ""}>MEI</option>
+              <option value="simples_excesso" ${e.regime_tributario === "simples_excesso" ? "selected" : ""}>Simples Nacional - Excesso</option>
+              <option value="regime_normal" ${e.regime_tributario === "regime_normal" ? "selected" : ""}>Regime Normal</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label class="mb-1 block text-sm font-medium">Nome Completo / Razão Social *</label>
+            <input name="nome_razao_social" required value="${esc(e.nome_razao_social)}" class="input-field" />
+          </div>
+          <div>
+            <label class="mb-1 block text-sm font-medium">Nome Fantasia / Fazenda</label>
+            <input name="nome_fantasia" value="${esc(e.nome_fantasia)}" class="input-field" />
+          </div>
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-4">
+          <div>
+            <label class="mb-1 block text-sm font-medium">Inscrição Estadual (IE)</label>
+            <input name="inscricao_estadual" value="${esc(e.inscricao_estadual)}" class="input-field" />
+          </div>
+          <div>
+            <label class="mb-1 block text-sm font-medium">Inscrição Municipal</label>
+            <input name="inscricao_municipal" value="${esc(e.inscricao_municipal)}" class="input-field" />
+          </div>
+          <div>
+            <label class="mb-1 block text-sm font-medium">Telefone</label>
+            <input name="telefone" value="${esc(e.telefone)}" class="input-field" />
+          </div>
+          <div>
+            <label class="mb-1 block text-sm font-medium">E-mail</label>
+            <input name="email" type="email" value="${esc(e.email)}" class="input-field" />
+          </div>
+        </div>
+      </div>
+
+      <div class="card space-y-4">
+        <h3 class="border-b border-slate-100 pb-3 text-base font-semibold text-slate-900">Endereço Completo</h3>
+        <div class="grid gap-4 sm:grid-cols-4">
+          <div>
+            <label class="mb-1 block text-sm font-medium">CEP *</label>
+            <input id="emitCep" name="cep" required value="${esc(e.cep)}" onblur="buscarCepForm('emitCep','emitenteForm')" class="input-field" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="mb-1 block text-sm font-medium">Logradouro *</label>
+            <input name="logradouro" required value="${esc(e.logradouro)}" class="input-field" />
+          </div>
+          <div>
+            <label class="mb-1 block text-sm font-medium">Número *</label>
+            <input name="numero" required value="${esc(e.numero)}" class="input-field" />
+          </div>
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-5">
+          <div>
+            <label class="mb-1 block text-sm font-medium">Complemento</label>
+            <input name="complemento" value="${esc(e.complemento)}" class="input-field" />
+          </div>
+          <div>
+            <label class="mb-1 block text-sm font-medium">Bairro *</label>
+            <input name="bairro" required value="${esc(e.bairro)}" class="input-field" />
+          </div>
+          <div>
+            <label class="mb-1 block text-sm font-medium">Cidade *</label>
+            <input name="cidade" required value="${esc(e.cidade)}" class="input-field" />
+          </div>
+          <div>
+            <label class="mb-1 block text-sm font-medium">Estado (UF) *</label>
+            <select name="uf" class="input-field">
+              ${UFS.map((uf) => `<option value="${uf}" ${e.uf === uf ? "selected" : ""}>${uf}</option>`).join("")}
+            </select>
+          </div>
+          <div>
+            <label class="mb-1 block text-sm font-medium">Cód. IBGE</label>
+            <input name="codigo_ibge_municipio" value="${esc(e.codigo_ibge_municipio)}" placeholder="Ex: 2927408" class="input-field" />
+          </div>
+        </div>
+      </div>
+
+      <div class="card space-y-4">
+        <h3 class="border-b border-slate-100 pb-3 text-base font-semibold text-slate-900">Certificado Digital A1</h3>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label class="mb-1 block text-sm font-medium">Arquivo (.pfx / .p12)</label>
+            <input type="file" id="certFileInput" accept=".pfx,.p12" class="input-field" />
+            <div id="certNomeLabel" class="mt-1 text-xs text-slate-500">
+              ${e.certificado_nome ? "Carregado: " + esc(e.certificado_nome) : "Nenhum certificado anexado."}
+            </div>
+          </div>
+          <div>
+            <label class="mb-1 block text-sm font-medium">Validade</label>
+            <input type="date" name="certificado_validade" value="${esc(e.certificado_validade)}" class="input-field" />
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-end">
+        <button type="submit" class="btn-primary px-6 py-2.5">
+          <i data-lucide="save" class="h-4 w-4"></i>
+          Salvar Cadastro do Emitente
+        </button>
+      </div>
+    </form>
+  `;
+
+  let certNome = e.certificado_nome || "";
+  let certBase64 = e.certificado_base64 || "";
+
+  document.getElementById("certFileInput").onchange = (ev) => {
+    const file = ev.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      certNome = file.name;
+      certBase64 = String(reader.result || "").split(",")[1] || "";
+      document.getElementById("certNomeLabel").textContent = "Pronto para salvar: " + certNome;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  document.getElementById("emitenteForm").onsubmit = async (ev) => {
+    ev.preventDefault();
+    const fd = new FormData(ev.target);
+    const tipo = fd.get("tipo_pessoa");
+    const doc = fd.get("cpf_cnpj");
+
+    if (!isValidCpfOrCnpj(doc, tipo)) {
+      showToast(tipo === "PF" ? "CPF inválido!" : "CNPJ inválido!", "error");
+      return;
+    }
+
+    const vals = [
+      tipo, onlyDigits(doc), fd.get("nome_razao_social").trim(), fd.get("nome_fantasia").trim() || null,
+      fd.get("inscricao_estadual").trim() || null, fd.get("inscricao_municipal").trim() || null,
+      fd.get("regime_tributario"), onlyDigits(fd.get("cep")), fd.get("logradouro").trim(),
+      fd.get("numero").trim(), fd.get("complemento").trim() || null, fd.get("bairro").trim(),
+      fd.get("cidade").trim(), onlyDigits(fd.get("codigo_ibge_municipio")) || null,
+      fd.get("uf"), fd.get("telefone").trim() || null, fd.get("email").trim() || null,
+      certNome || null, fd.get("certificado_validade") || null, certBase64 || null
+    ];
+
+    if (e.id) {
+      await execWrite(`
+        UPDATE emitentes SET
+          tipo_pessoa=?, cpf_cnpj=?, nome_razao_social=?, nome_fantasia=?,
+          inscricao_estadual=?, inscricao_municipal=?, regime_tributario=?,
+          cep=?, logradouro=?, numero=?, complemento=?, bairro=?, cidade=?,
+          codigo_ibge_municipio=?, uf=?, telefone=?, email=?,
+          certificado_nome=?, certificado_validade=?, certificado_base64=?,
+          updated_at=datetime('now','localtime')
+        WHERE id=?`, [...vals, e.id]);
+    } else {
+      await execWrite(`
+        INSERT INTO emitentes (
+          tipo_pessoa, cpf_cnpj, nome_razao_social, nome_fantasia,
+          inscricao_estadual, inscricao_municipal, regime_tributario,
+          cep, logradouro, numero, complemento, bairro, cidade,
+          codigo_ibge_municipio, uf, telefone, email,
+          certificado_nome, certificado_validade, certificado_base64
+        ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, vals);
+      const novo = queryOne("SELECT id FROM emitentes LIMIT 1");
+      if (novo && !queryOne("SELECT id FROM configuracoes_fiscais LIMIT 1")) {
+        await execWrite("INSERT INTO configuracoes_fiscais (emitente_id) VALUES (?)", [novo.id]);
+      }
+    }
+    showToast("Dados do emitente salvos no SQLite!");
+    renderEmitente();
+    lucide.createIcons();
+  };
+}
+
+async function buscarCepForm(cepInputId, formId) {
+  const cep = onlyDigits(document.getElementById(cepInputId)?.value);
+  if (cep.length !== 8) return;
+  try {
+    const res = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+    const data = await res.json();
+    if (!data.erro) {
+      const form = document.getElementById(formId);
+      if (data.logradouro) form.logradouro.value = data.logradouro;
+      if (data.bairro) form.bairro.value = data.bairro;
+      if (data.localidade) form.cidade.value = data.localidade;
+      if (data.uf) form.uf.value = data.uf;
+      if (form.codigo_ibge_municipio && data.ibge) form.codigo_ibge_municipio.value = data.ibge;
+    }
+  } catch {}
+}
+
+// ============================================================================
+// 7. MÓDULO: PRODUTOS
+// ============================================================================
+function renderProdutos(busca = "") {
+  const todos = queryAll("SELECT * FROM produtos ORDER BY descricao ASC");
+  const q = busca.toLowerCase();
+  const filtrados = todos.filter(
+    (p) => p.descricao.toLowerCase().includes(q) || p.codigo.toLowerCase().includes(q) || p.ncm.includes(q)
+  );
+
+  document.getElementById("mainContent").innerHTML = `
+    <div class="space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <input id="buscaProd" value="${esc(busca)}" oninput="renderProdutos(this.value)" placeholder="Pesquisar por código, descrição ou NCM..." class="input-field max-w-sm" />
+        <button onclick="openProdutoModal(null)" class="btn-primary">
+          <i data-lucide="plus" class="h-4 w-4"></i> Novo Produto
+        </button>
+      </div>
+
+      <div class="card overflow-x-auto p-0">
+        <table class="w-full text-left text-sm">
+          <thead class="border-b bg-slate-50 text-xs uppercase text-slate-500">
+            <tr>
+              <th class="px-4 py-3">Código</th>
+              <th class="px-4 py-3">Descrição</th>
+              <th class="px-4 py-3">UN</th>
+              <th class="px-4 py-3">Preço Padrão</th>
+              <th class="px-4 py-3">NCM / CFOP</th>
+              <th class="px-4 py-3">CST/CSOSN</th>
+              <th class="px-4 py-3">Situação</th>
+              <th class="px-4 py-3 text-right">Ações</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            ${
+              filtrados.length === 0
+                ? '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-500">Nenhum produto cadastrado.</td></tr>'
+                : filtrados.map((p) => `
+                  <tr class="hover:bg-slate-50">
+                    <td class="px-4 py-3 font-mono text-xs">${esc(p.codigo)}</td>
+                    <td class="px-4 py-3 font-medium text-slate-900">${esc(p.descricao)}</td>
+                    <td class="px-4 py-3">${esc(p.unidade_medida)}</td>
+                    <td class="px-4 py-3 font-semibold">${fmtMoney(p.preco_padrao)}</td>
+                    <td class="px-4 py-3 text-xs text-slate-600">${esc(p.ncm)} / ${esc(p.cfop)}</td>
+                    <td class="px-4 py-3 text-xs">${esc(p.cst_csosn)}</td>
+                    <td class="px-4 py-3">
+                      <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
+                        p.situacao === "ativo" ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-600"
+                      }">${p.situacao === "ativo" ? "Ativo" : "Inativo"}</span>
+                    </td>
+                    <td class="px-4 py-3 text-right">
+                      <button onclick="openProdutoModal(${p.id})" class="rounded p-1.5 text-slate-500 hover:bg-slate-100 hover:text-emerald-700" title="Editar">
+                        <i data-lucide="pencil" class="h-4 w-4"></i>
+                      </button>
+                      <button onclick="deleteProduto(${p.id}, '${esc(p.descricao)}')" class="rounded p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-600" title="Excluir">
+                        <i data-lucide="trash-2" class="h-4 w-4"></i>
+                      </button>
+                    </td>
+                  </tr>
+                `).join("")
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+  const input = document.getElementById("buscaProd");
+  if (input && busca) { input.focus(); input.setSelectionRange(busca.length, busca.length); }
+  lucide.createIcons();
+}
+
+function openProdutoModal(id) {
+  editingProdId = id;
+  const p = id ? queryOne("SELECT * FROM produtos WHERE id=?", [id]) : {
+    codigo: "", descricao: "", unidade_medida: "KG", preco_padrao: "", ncm: "",
+    cest: "", cfop: "5101", cst_csosn: "102", origem_mercadoria: "0", situacao: "ativo"
+  };
+
+  openModal(`
+    <div class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-6 shadow-xl">
+      <div class="mb-4 flex items-center justify-between border-b pb-3">
+        <h3 class="text-lg font-semibold">${id ? "Editar Produto" : "Cadastrar Produto"}</h3>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="h-5 w-5"></i></button>
+      </div>
+      <form id="produtoForm" class="space-y-4">
+        <div class="grid gap-4 sm:grid-cols-3">
+          <div>
+            <label class="mb-1 block text-sm font-medium">Código *</label>
+            <input name="codigo" required value="${esc(p.codigo)}" placeholder="PROD-001" class="input-field" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="mb-1 block text-sm font-medium">Descrição *</label>
+            <input name="descricao" required value="${esc(p.descricao)}" class="input-field" />
+          </div>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-3">
+          <div>
+            <label class="mb-1 block text-sm font-medium">Unidade *</label>
+            <select name="unidade_medida" class="input-field">
+              ${UNIDADES.map((u) => `<option value="${u}" ${p.unidade_medida === u ? "selected" : ""}>${u}</option>`).join("")}
+            </select>
+          </div>
+          <div>
+            <label class="mb-1 block text-sm font-medium">Preço Padrão (R$) *</label>
+            <input name="preco_padrao" type="number" step="0.01" min="0" required value="${esc(p.preco_padrao)}" class="input-field" />
+          </div>
+          <div>
+            <label class="mb-1 block text-sm font-medium">Situação *</label>
+            <select name="situacao" class="input-field">
+              <option value="ativo" ${p.situacao === "ativo" ? "selected" : ""}>Ativo</option>
+              <option value="inativo" ${p.situacao === "inativo" ? "selected" : ""}>Inativo</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-4">
+          <div>
+            <label class="mb-1 block text-sm font-medium">NCM (8 díg.) *</label>
+            <input name="ncm" required maxlength="8" value="${esc(p.ncm)}" placeholder="07133399" class="input-field" />
+          </div>
+          <div>
+            <label class="mb-1 block text-sm font-medium">CEST</label>
+            <input name="cest" maxlength="7" value="${esc(p.cest)}" class="input-field" />
+          </div>
+          <div>
+            <label class="mb-1 block text-sm font-medium">CFOP *</label>
+            <input name="cfop" required maxlength="4" value="${esc(p.cfop)}" class="input-field" />
+          </div>
+          <div>
+            <label class="mb-1 block text-sm font-medium">CST / CSOSN *</label>
+            <input name="cst_csosn" required maxlength="4" value="${esc(p.cst_csosn)}" class="input-field" />
+          </div>
+        </div>
+        <div>
+          <label class="mb-1 block text-sm font-medium">Origem da Mercadoria *</label>
+          <select name="origem_mercadoria" class="input-field">
+            <option value="0" ${p.origem_mercadoria === "0" ? "selected" : ""}>0 - Nacional</option>
+            <option value="1" ${p.origem_mercadoria === "1" ? "selected" : ""}>1 - Estrangeira (Importação direta)</option>
+            <option value="2" ${p.origem_mercadoria === "2" ? "selected" : ""}>2 - Estrangeira (Mercado interno)</option>
+          </select>
+        </div>
+        <div class="flex justify-end gap-2 border-t pt-4">
+          <button type="button" onclick="closeModal()" class="btn-secondary">Cancelar</button>
+          <button type="submit" class="btn-primary">Salvar Produto</button>
+        </div>
+      </form>
+    </div>
+  `);
+
+  document.getElementById("produtoForm").onsubmit = async (ev) => {
+    ev.preventDefault();
+    const fd = new FormData(ev.target);
+    const ncm = onlyDigits(fd.get("ncm"));
+    if (ncm.length !== 8) {
+      showToast("NCM deve possuir exatamente 8 dígitos!", "error");
+      return;
+    }
+    try {
+      const vals = [
+        fd.get("codigo").trim(), fd.get("descricao").trim(), fd.get("unidade_medida"),
+        roundMoney(fd.get("preco_padrao")), ncm, onlyDigits(fd.get("cest")) || null,
+        onlyDigits(fd.get("cfop")), fd.get("cst_csosn").trim(), fd.get("origem_mercadoria"),
+        fd.get("situacao")
+      ];
+      if (editingProdId) {
+        await execWrite(`
+          UPDATE produtos SET codigo=?, descricao=?, unidade_medida=?, preco_padrao=?, ncm=?,
+          cest=?, cfop=?, cst_csosn=?, origem_mercadoria=?, situacao=?, updated_at=datetime('now','localtime')
+          WHERE id=?`, [...vals, editingProdId]);
+        showToast("Produto atualizado!");
+      } else {
+        await execWrite(`
+          INSERT INTO produtos (codigo, descricao, unidade_medida, preco_padrao, ncm, cest, cfop, cst_csosn, origem_mercadoria, situacao)
+          VALUES (?,?,?,?,?,?,?,?,?,?)`, vals);
+        showToast("Produto cadastrado!");
+      }
+      closeModal();
+      renderProdutos();
+    } catch {
+      showToast("Erro: código já existente ou inválido.", "error");
+    }
+  };
+}
+
+function deleteProduto(id, desc) {
+  confirmDialog("Excluir Produto", `Deseja realmente excluir "${desc}"?`, async () => {
+    try {
+      await execWrite("DELETE FROM produtos WHERE id=?", [id]);
+      showToast("Produto excluído!");
+      renderProdutos();
+    } catch {
+      showToast("Produto já vinculado a uma venda não pode ser excluído.", "error");
+    }
+  });
+}
+
+// ============================================================================
+// 8. MÓDULO: CLIENTES
+// ============================================================================
+function renderClientes(busca = "") {
+  const todos = queryAll("SELECT * FROM clientes ORDER BY nome_razao_social ASC");
+  const q = busca.toLowerCase();
+  const digits = onlyDigits(busca);
+  const filtrados = todos.filter((c) =>
+    c.nome_razao_social.toLowerCase().includes(q) ||
+    (c.nome_fantasia && c.nome_fantasia.toLowerCase().includes(q)) ||
+    (digits && c.cpf_cnpj.includes(digits))
+  );
+
+  document.getElementById("mainContent").innerHTML = `
+    <div class="space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <input id="buscaCli" value="${esc(busca)}" oninput="renderClientes(this.value)" placeholder="Pesquisar por nome ou CPF/CNPJ..." class="input-field max-w-sm" />
+        <button onclick="openClienteModal(null)" class="btn-primary">
+          <i data-lucide="plus" class="h-4 w-4"></i> Novo Cliente
+        </button>
+      </div>
+
+      <div class="card overflow-x-auto p-0">
+        <table class="w-full text-left text-sm">
+          <thead class="border-b bg-slate-50 text-xs uppercase text-slate-500">
+            <tr>
+              <th class="px-4 py-3">Nome / Razão Social</th>
+              <th class="px-4 py-3">Tipo</th>
+              <th class="px-4 py-3">CPF / CNPJ</th>
+              <th class="px-4 py-3">Telefone</th>
+              <th class="px-4 py-3">Cidade / UF</th>
+              <th class="px-4 py-3 text-right">Ações</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            ${
+              filtrados.length === 0
+                ? '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-500">Nenhum cliente encontrado.</td></tr>'
+                : filtrados.map((c) => `
+                  <tr class="hover:bg-slate-50">
+                    <td class="px-4 py-3 font-medium text-slate-900">
+                      ${esc(c.nome_razao_social)}
+                      ${c.nome_fantasia ? `<div class="text-xs font-normal text-slate-500">${esc(c.nome_fantasia)}</div>` : ""}
+                    </td>
+                    <td class="px-4 py-3">${c.tipo_pessoa}</td>
+                    <td class="px-4 py-3 font-mono text-xs">${fmtDoc(c.cpf_cnpj)}</td>
+                    <td class="px-4 py-3">${esc(c.telefone || "-")}</td>
+                    <td class="px-4 py-3">${esc(c.cidade || "-")} / ${esc(c.uf || "-")}</td>
+                    <td class="px-4 py-3 text-right">
+                      <button onclick="openClienteModal(${c.id})" class="rounded p-1.5 text-slate-500 hover:bg-slate-100 hover:text-emerald-700"><i data-lucide="pencil" class="h-4 w-4"></i></button>
+                      <button onclick="deleteCliente(${c.id}, '${esc(c.nome_razao_social)}')" class="rounded p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-600"><i data-lucide="trash-2" class="h-4 w-4"></i></button>
+                    </td>
+                  </tr>
+                `).join("")
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+  const input = document.getElementById("buscaCli");
+  if (input && busca) { input.focus(); input.setSelectionRange(busca.length, busca.length); }
+  lucide.createIcons();
+}
+
+function openClienteModal(id) {
+  editingCliId = id;
+  const c = id ? queryOne("SELECT * FROM clientes WHERE id=?", [id]) : {
+    tipo_pessoa: "PF", cpf_cnpj: "", nome_razao_social: "", nome_fantasia: "",
+    inscricao_estadual: "", telefone: "", email: "", cep: "", logradouro: "",
+    numero: "", complemento: "", bairro: "", cidade: "", uf: "BA"
+  };
+
+  openModal(`
+    <div class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-6 shadow-xl">
+      <div class="mb-4 flex items-center justify-between border-b pb-3">
+        <h3 class="text-lg font-semibold">${id ? "Editar Cliente" : "Cadastrar Cliente"}</h3>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="h-5 w-5"></i></button>
+      </div>
+      <form id="clienteForm" class="space-y-4">
+        <div class="grid gap-4 sm:grid-cols-3">
+          <div>
+            <label class="mb-1 block text-sm font-medium">Tipo *</label>
+            <select name="tipo_pessoa" class="input-field">
+              <option value="PF" ${c.tipo_pessoa === "PF" ? "selected" : ""}>Pessoa Física (CPF)</option>
+              <option value="PJ" ${c.tipo_pessoa === "PJ" ? "selected" : ""}>Pessoa Jurídica (CNPJ)</option>
+            </select>
+          </div>
+          <div>
+            <label class="mb-1 block text-sm font-medium">CPF / CNPJ *</label>
+            <input name="cpf_cnpj" required value="${esc(c.cpf_cnpj)}" class="input-field" />
+          </div>
+          <div>
+            <label class="mb-1 block text-sm font-medium">Inscrição Estadual</label>
+            <input name="inscricao_estadual" value="${esc(c.inscricao_estadual)}" class="input-field" />
+          </div>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label class="mb-1 block text-sm font-medium">Nome / Razão Social *</label>
+            <input name="nome_razao_social" required value="${esc(c.nome_razao_social)}" class="input-field" />
+          </div>
+          <div>
+            <label class="mb-1 block text-sm font-medium">Nome Fantasia</label>
+            <input name="nome_fantasia" value="${esc(c.nome_fantasia)}" class="input-field" />
+          </div>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label class="mb-1 block text-sm font-medium">Telefone</label>
+            <input name="telefone" value="${esc(c.telefone)}" class="input-field" />
+          </div>
+          <div>
+            <label class="mb-1 block text-sm font-medium">E-mail</label>
+            <input name="email" type="email" value="${esc(c.email)}" class="input-field" />
+          </div>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-4">
+          <div>
+            <label class="mb-1 block text-sm font-medium">CEP</label>
+            <input id="cliCep" name="cep" value="${esc(c.cep)}" onblur="buscarCepForm('cliCep','clienteForm')" class="input-field" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="mb-1 block text-sm font-medium">Endereço</label>
+            <input name="logradouro" value="${esc(c.logradouro)}" class="input-field" />
+          </div>
+          <div>
+            <label class="mb-1 block text-sm font-medium">Número</label>
+            <input name="numero" value="${esc(c.numero)}" class="input-field" />
+          </div>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-4">
+          <div>
+            <label class="mb-1 block text-sm font-medium">Bairro</label>
+            <input name="bairro" value="${esc(c.bairro)}" class="input-field" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="mb-1 block text-sm font-medium">Cidade</label>
+            <input name="cidade" value="${esc(c.cidade)}" class="input-field" />
+          </div>
+          <div>
+            <label class="mb-1 block text-sm font-medium">UF</label>
+            <select name="uf" class="input-field">
+              ${UFS.map((uf) => `<option value="${uf}" ${(c.uf || "BA") === uf ? "selected" : ""}>${uf}</option>`).join("")}
+            </select>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 border-t pt-4">
+          <button type="button" onclick="closeModal()" class="btn-secondary">Cancelar</button>
+          <button type="submit" class="btn-primary">Salvar Cliente</button>
+        </div>
+      </form>
+    </div>
+  `);
+
+  document.getElementById("clienteForm").onsubmit = async (ev) => {
+    ev.preventDefault();
+    const fd = new FormData(ev.target);
+    const tipo = fd.get("tipo_pessoa");
+    const doc = fd.get("cpf_cnpj");
+    if (!isValidCpfOrCnpj(doc, tipo)) {
+      showToast(tipo === "PF" ? "CPF inválido!" : "CNPJ inválido!", "error");
+      return;
+    }
+    try {
+      const vals = [
+        tipo, onlyDigits(doc), fd.get("nome_razao_social").trim(), fd.get("nome_fantasia").trim() || null,
+        fd.get("inscricao_estadual").trim() || null, fd.get("telefone").trim() || null,
+        fd.get("email").trim() || null, onlyDigits(fd.get("cep")) || null,
+        fd.get("logradouro").trim() || null, fd.get("numero").trim() || null,
+        fd.get("bairro").trim() || null, fd.get("cidade").trim() || null, fd.get("uf")
+      ];
+      if (editingCliId) {
+        await execWrite(`
+          UPDATE clientes SET tipo_pessoa=?, cpf_cnpj=?, nome_razao_social=?, nome_fantasia=?,
+          inscricao_estadual=?, telefone=?, email=?, cep=?, logradouro=?, numero=?, bairro=?, cidade=?, uf=?,
+          updated_at=datetime('now','localtime') WHERE id=?`, [...vals, editingCliId]);
+        showToast("Cliente atualizado!");
+      } else {
+        await execWrite(`
+          INSERT INTO clientes (tipo_pessoa, cpf_cnpj, nome_razao_social, nome_fantasia, inscricao_estadual, telefone, email, cep, logradouro, numero, bairro, cidade, uf)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`, vals);
+        showToast("Cliente cadastrado!");
+      }
+      closeModal();
+      renderClientes();
+    } catch {
+      showToast("Erro: CPF/CNPJ já cadastrado.", "error");
+    }
+  };
+}
+
+function deleteCliente(id, nome) {
+  confirmDialog("Excluir Cliente", `Deseja realmente excluir "${nome}"?`, async () => {
+    try {
+      await execWrite("DELETE FROM clientes WHERE id=?", [id]);
+      showToast("Cliente excluído!");
+      renderClientes();
+    } catch {
+      showToast("Cliente com vendas registradas não pode ser excluído.", "error");
+    }
+  });
+}
+
+// ============================================================================
+// 9. MÓDULO: NOVA VENDA / EDIÇÃO DE PEDIDO
+// ============================================================================
+function captureVendaFormState() {
+  const cliEl = document.getElementById("vendaClienteId");
+  const pagEl = document.getElementById("vendaFormaPag");
+  const obsEl = document.getElementById("vendaObs");
+  if (cliEl || pagEl || obsEl) {
+    editingVendaFormState = {
+      ...(editingVendaFormState || {}),
+      cliente_id: cliEl ? cliEl.value : (editingVendaFormState?.cliente_id || ""),
+      forma_pagamento: pagEl ? pagEl.value : (editingVendaFormState?.forma_pagamento || "dinheiro"),
+      observacoes: obsEl ? obsEl.value : (editingVendaFormState?.observacoes || ""),
+    };
+  }
+}
+
+function editarVenda(vendaId) {
+  const v = queryOne("SELECT * FROM vendas WHERE id=?", [vendaId]);
+  if (!v) {
+    showToast("Pedido não encontrado.", "error");
+    return;
+  }
+  const itensRows = queryAll("SELECT * FROM venda_itens WHERE venda_id=? ORDER BY id ASC", [vendaId]);
+  cartItens = itensRows.map((it) => {
+    const prodDb = queryOne("SELECT * FROM produtos WHERE id=?", [it.produto_id]);
+    const prod = prodDb || {
+      id: it.produto_id,
+      codigo: it.codigo_produto,
+      descricao: it.descricao_produto,
+      unidade_medida: it.unidade_medida,
+      preco_padrao: it.preco_unitario,
+      ncm: it.ncm,
+      cest: it.cest,
+      cfop: it.cfop,
+      cst_csosn: it.cst_csosn,
+      origem_mercadoria: it.origem_mercadoria || "0",
+    };
+    return {
+      produto: prod,
+      quantidade: Number(it.quantidade),
+      preco_unitario: roundMoney(it.preco_unitario),
+      subtotal: roundMoney(it.subtotal),
+    };
+  });
+  editingVendaId = vendaId;
+  editingVendaFormState = {
+    numero_venda: v.numero_venda,
+    cliente_id: String(v.cliente_id),
+    forma_pagamento: v.forma_pagamento || "dinheiro",
+    observacoes: v.observacoes || "",
+  };
+  navigate("nova-venda");
+  document.getElementById("pageTitle").textContent = `Editar Pedido #${v.numero_venda}`;
+  showToast(`Pedido #${v.numero_venda} aberto para edição!`);
+}
+
+function cancelarEdicaoVenda() {
+  editingVendaId = null;
+  editingVendaFormState = null;
+  cartItens = [];
+  navigate("historico-vendas");
+}
+
+function renderNovaVenda() {
+  const emitente = queryOne("SELECT * FROM emitentes LIMIT 1");
+  if (!emitente) {
+    document.getElementById("mainContent").innerHTML = `
+      <div class="card mx-auto max-w-xl text-center">
+        <h3 class="text-base font-semibold">Emitente não cadastrado</h3>
+        <p class="mt-1 text-sm text-slate-600">Cadastre primeiro o Emitente (CPF ou CNPJ) antes de registrar vendas.</p>
+        <button onclick="navigate('emitente')" class="btn-primary mt-4">Cadastrar Emitente</button>
+      </div>
+    `;
+    return;
+  }
+
+  const clientes = queryAll("SELECT * FROM clientes ORDER BY nome_razao_social ASC");
+  const produtos = queryAll("SELECT * FROM produtos WHERE situacao='ativo' ORDER BY descricao ASC");
+  const totalVenda = roundMoney(cartItens.reduce((s, it) => s + it.subtotal, 0));
+  const formState = editingVendaFormState || {};
+  const isEditing = Boolean(editingVendaId);
+  if (isEditing && formState.numero_venda) {
+    const titleEl = document.getElementById("pageTitle");
+    if (titleEl) titleEl.textContent = `Editar Pedido #${formState.numero_venda}`;
+  }
+
+  document.getElementById("mainContent").innerHTML = `
+    <div class="space-y-4">
+      ${isEditing ? `
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+          <div>
+            <div class="font-bold">Editando Pedido #${esc(formState.numero_venda || editingVendaId)}</div>
+            <p class="text-xs text-amber-800">Altere cliente, produtos, pagamento ou observações e clique em Salvar Alterações.</p>
+          </div>
+          <button type="button" onclick="cancelarEdicaoVenda()" class="btn-secondary !border-amber-300 !text-amber-900 !text-xs">
+            <i data-lucide="x" class="h-3.5 w-3.5"></i> Cancelar Edição
+          </button>
+        </div>
+      ` : ""}
+      <div class="grid gap-6 lg:grid-cols-3">
+        <div class="space-y-6 lg:col-span-2">
+          <div class="card space-y-3">
+            <h3 class="text-sm font-semibold uppercase text-slate-500">1. Selecionar Cliente</h3>
+            <select id="vendaClienteId" class="input-field">
+              <option value="">Escolha um cliente...</option>
+              ${clientes.map((c) => `<option value="${c.id}" ${String(c.id) === String(formState.cliente_id || "") ? "selected" : ""}>${esc(c.nome_razao_social)} (${fmtDoc(c.cpf_cnpj)})</option>`).join("")}
+            </select>
+          </div>
+
+          <div class="card space-y-4">
+            <h3 class="text-sm font-semibold uppercase text-slate-500">2. Adicionar Produtos</h3>
+            <div class="grid gap-3 sm:grid-cols-12">
+              <div class="sm:col-span-6">
+                <label class="mb-1 block text-xs font-medium text-slate-600">Produto</label>
+                <select id="vendaProdId" onchange="onSelectProdutoVenda()" class="input-field">
+                  <option value="">Selecione um produto...</option>
+                  ${produtos.map((p) => `<option value="${p.id}">${esc(p.codigo)} - ${esc(p.descricao)} (${esc(p.unidade_medida)})</option>`).join("")}
+                </select>
+              </div>
+              <div class="sm:col-span-2">
+                <label class="mb-1 block text-xs font-medium text-slate-600">Qtd</label>
+                <input id="vendaProdQtd" type="number" step="0.001" min="0.001" value="1" class="input-field" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="mb-1 block text-xs font-medium text-slate-600">Preço (R$)</label>
+                <input id="vendaProdPreco" type="number" step="0.01" min="0" class="input-field" />
+              </div>
+              <div class="flex items-end sm:col-span-2">
+                <button type="button" onclick="addProdutoCarrinho()" class="btn-primary w-full">
+                  <i data-lucide="plus" class="h-4 w-4"></i> Incluir
+                </button>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto rounded-lg border border-slate-200">
+              <table class="w-full text-left text-sm">
+                <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+                  <tr>
+                    <th class="px-3 py-2">Produto</th>
+                    <th class="w-24 px-3 py-2">Qtd</th>
+                    <th class="w-28 px-3 py-2">Vlr. Unit.</th>
+                    <th class="px-3 py-2 text-right">Subtotal</th>
+                    <th class="w-10 px-3 py-2"></th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${
+                    cartItens.length === 0
+                      ? '<tr><td colspan="5" class="px-3 py-6 text-center text-slate-400">Nenhum produto adicionado.</td></tr>'
+                      : cartItens.map((it, idx) => `
+                        <tr>
+                          <td class="px-3 py-2 font-medium">${esc(it.produto.descricao)} <span class="text-xs text-slate-400">(${esc(it.produto.unidade_medida)})</span></td>
+                          <td class="px-3 py-2"><input type="number" step="0.001" min="0.001" value="${it.quantidade}" onchange="updateCartItem(${idx}, 'qtd', this.value)" class="input-field !py-1 !text-xs" /></td>
+                          <td class="px-3 py-2"><input type="number" step="0.01" min="0" value="${it.preco_unitario}" onchange="updateCartItem(${idx}, 'preco', this.value)" class="input-field !py-1 !text-xs" /></td>
+                          <td class="px-3 py-2 text-right font-semibold">${fmtMoney(it.subtotal)}</td>
+                          <td class="px-3 py-2 text-right">
+                            <button onclick="removeCartItem(${idx})" class="text-slate-400 hover:text-red-600"><i data-lucide="trash-2" class="h-4 w-4"></i></button>
+                          </td>
+                        </tr>
+                      `).join("")
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="card flex h-fit flex-col justify-between space-y-5">
+          <div class="space-y-4">
+            <h3 class="text-sm font-semibold uppercase text-slate-500">3. Pagamento e Finalização</h3>
+            <div>
+              <label class="mb-1 block text-sm font-medium">Forma de Pagamento *</label>
+              <select id="vendaFormaPag" class="input-field">
+                <option value="dinheiro" ${(formState.forma_pagamento || "dinheiro") === "dinheiro" ? "selected" : ""}>Dinheiro</option>
+                <option value="pix" ${formState.forma_pagamento === "pix" ? "selected" : ""}>PIX</option>
+                <option value="cartao_credito" ${formState.forma_pagamento === "cartao_credito" ? "selected" : ""}>Cartão de Crédito</option>
+                <option value="cartao_debito" ${formState.forma_pagamento === "cartao_debito" ? "selected" : ""}>Cartão de Débito</option>
+                <option value="outros" ${formState.forma_pagamento === "outros" ? "selected" : ""}>Outros</option>
+              </select>
+            </div>
+            <div>
+              <label class="mb-1 block text-sm font-medium">Observações</label>
+              <textarea id="vendaObs" rows="3" class="input-field" placeholder="Opcional">${esc(formState.observacoes || "")}</textarea>
+            </div>
+            <div class="rounded-xl bg-slate-50 p-4">
+              <div class="flex justify-between text-sm text-slate-600">
+                <span>Itens na venda:</span><strong>${cartItens.length}</strong>
+              </div>
+              <div class="mt-2 flex items-baseline justify-between border-t pt-2">
+                <span class="text-sm font-semibold">Total:</span>
+                <span class="text-2xl font-bold text-emerald-700">${fmtMoney(totalVenda)}</span>
+              </div>
+            </div>
+          </div>
+
+          <button onclick="finalizarVenda()" ${cartItens.length === 0 ? "disabled" : ""} class="btn-primary w-full py-3 text-base">
+            ${isEditing ? "Salvar Alterações do Pedido" : "Finalizar Venda"}
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function onSelectProdutoVenda() {
+  const pid = Number(document.getElementById("vendaProdId").value);
+  if (!pid) return;
+  const prod = queryOne("SELECT * FROM produtos WHERE id=?", [pid]);
+  if (prod) {
+    document.getElementById("vendaProdPreco").value = prod.preco_padrao;
+    document.getElementById("vendaProdQtd").value = "1";
+  }
+}
+
+function addProdutoCarrinho() {
+  captureVendaFormState();
+  const pid = Number(document.getElementById("vendaProdId").value);
+  const prod = pid ? queryOne("SELECT * FROM produtos WHERE id=?", [pid]) : null;
+  if (!prod) { showToast("Selecione um produto.", "error"); return; }
+
+  const qtd = Number(document.getElementById("vendaProdQtd").value);
+  const preco = Number(document.getElementById("vendaProdPreco").value);
+  if (!qtd || qtd <= 0) { showToast("Quantidade inválida.", "error"); return; }
+  if (isNaN(preco) || preco < 0) { showToast("Preço inválido.", "error"); return; }
+
+  cartItens.push({
+    produto: prod,
+    quantidade: qtd,
+    preco_unitario: roundMoney(preco),
+    subtotal: roundMoney(qtd * preco)
+  });
+
+  renderNovaVenda();
+  lucide.createIcons();
+}
+
+function updateCartItem(idx, campo, val) {
+  captureVendaFormState();
+  const num = Number(val);
+  if (isNaN(num) || num < 0) return;
+  const it = cartItens[idx];
+  if (campo === "qtd") it.quantidade = num;
+  if (campo === "preco") it.preco_unitario = roundMoney(num);
+  it.subtotal = roundMoney(it.quantidade * it.preco_unitario);
+  renderNovaVenda();
+  lucide.createIcons();
+}
+
+function removeCartItem(idx) {
+  captureVendaFormState();
+  cartItens.splice(idx, 1);
+  renderNovaVenda();
+  lucide.createIcons();
+}
+
+async function finalizarVenda() {
+  const clienteId = Number(document.getElementById("vendaClienteId").value);
+  if (!clienteId) { showToast("Selecione o cliente.", "error"); return; }
+  if (cartItens.length === 0) { showToast("Adicione pelo menos um produto.", "error"); return; }
+
+  const emitente = queryOne("SELECT * FROM emitentes LIMIT 1");
+  const forma = document.getElementById("vendaFormaPag").value;
+  const obs = document.getElementById("vendaObs").value.trim() || null;
+  const total = roundMoney(cartItens.reduce((s, it) => s + it.subtotal, 0));
+
+  const wasEditingId = editingVendaId;
+  let vendaId = wasEditingId;
+  let numVenda = editingVendaFormState?.numero_venda;
+
+  try {
+    db.run("BEGIN TRANSACTION");
+    if (wasEditingId) {
+      db.run(
+        `UPDATE vendas SET cliente_id=?, quantidade_itens=?, valor_total=?, forma_pagamento=?, observacoes=? WHERE id=?`,
+        [clienteId, cartItens.length, total, forma, obs, wasEditingId]
+      );
+      db.run("DELETE FROM venda_itens WHERE venda_id=?", [wasEditingId]);
+    } else {
+      const proxNumRow = queryOne("SELECT COALESCE(MAX(numero_venda),0) + 1 AS prox FROM vendas");
+      numVenda = proxNumRow.prox;
+      db.run(
+        `INSERT INTO vendas (numero_venda, emitente_id, cliente_id, quantidade_itens, valor_total, forma_pagamento, observacoes)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [numVenda, emitente.id, clienteId, cartItens.length, total, forma, obs]
+      );
+      vendaId = queryOne("SELECT last_insert_rowid() AS id").id;
+    }
+
+    for (const it of cartItens) {
+      db.run(
+        `INSERT INTO venda_itens (venda_id, produto_id, codigo_produto, descricao_produto, unidade_medida, ncm, cest, cfop, cst_csosn, origem_mercadoria, quantidade, preco_unitario, subtotal)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        [
+          vendaId, it.produto.id, it.produto.codigo, it.produto.descricao,
+          it.produto.unidade_medida, it.produto.ncm, it.produto.cest || null,
+          it.produto.cfop, it.produto.cst_csosn, it.produto.origem_mercadoria,
+          it.quantidade, it.preco_unitario, it.subtotal
+        ]
+      );
+    }
+
+    logOperacao(
+      "vendas",
+      vendaId,
+      wasEditingId ? "edicao" : "criacao",
+      wasEditingId ? `Pedido #${numVenda} atualizado (${fmtMoney(total)})` : `Venda #${numVenda} registrada (${fmtMoney(total)})`
+    );
+    db.run("COMMIT");
+    await saveDbToIDB();
+
+    cartItens = [];
+    editingVendaId = null;
+    editingVendaFormState = null;
+    showToast(wasEditingId ? `Pedido #${numVenda} atualizado!` : `Venda #${numVenda} registrada no SQLite!`);
+
+    document.getElementById("mainContent").innerHTML = `
+      <div class="card mx-auto max-w-xl space-y-5 text-center">
+        <i data-lucide="check-circle" class="mx-auto h-12 w-12 text-emerald-600"></i>
+        <div>
+          <h3 class="text-xl font-bold text-slate-900">${wasEditingId ? `Pedido #${numVenda} Atualizado!` : `Venda #${numVenda} Salva!`}</h3>
+          <p class="mt-1 text-sm text-slate-600">Valor total: <strong>${fmtMoney(total)}</strong></p>
+        </div>
+        <div class="flex flex-wrap justify-center gap-2.5">
+          <button onclick="printComprovanteVenda(${vendaId})" class="btn-secondary">
+            <i data-lucide="printer" class="h-4 w-4"></i> Imprimir (Não Fiscal)
+          </button>
+          <button onclick="enviarPorGmail(${vendaId})" class="btn-secondary !border-red-200 !text-red-700 hover:!bg-red-50">
+            <i data-lucide="mail" class="h-4 w-4"></i> Enviar por E-mail
+          </button>
+          <button onclick="enviarPorWhatsApp(${vendaId})" class="btn-secondary !border-emerald-200 !text-emerald-700 hover:!bg-emerald-50">
+            <i data-lucide="message-circle" class="h-4 w-4"></i> WhatsApp
+          </button>
+          <button onclick="gerarNotaFiscalLocalPorVenda(${vendaId})" class="btn-secondary !border-emerald-600 !text-emerald-800 hover:!bg-emerald-50">
+            <i data-lucide="file-check" class="h-4 w-4"></i> Gerar NF / PDF (Sem SEFAZ)
+          </button>
+          <button onclick="navigate('notas-fiscais')" class="btn-primary">
+            <i data-lucide="file-text" class="h-4 w-4"></i> Emitir NF-e / NFC-e
+          </button>
+        </div>
+        <div class="flex justify-center gap-4 text-sm font-medium">
+          <button onclick="editingVendaId=null; editingVendaFormState=null; cartItens=[]; navigate('nova-venda')" class="text-emerald-700 hover:underline">Iniciar nova venda</button>
+          <button onclick="navigate('historico-vendas')" class="text-slate-600 hover:underline">Ir para Histórico de Vendas</button>
+        </div>
+      </div>
+    `;
+    lucide.createIcons();
+  } catch (err) {
+    db.run("ROLLBACK");
+    showToast("Erro ao salvar venda: " + err.message, "error");
+  }
+}
+
+// ============================================================================
+// 10. MÓDULO: HISTÓRICO DE VENDAS & IMPRESSÃO
+// ============================================================================
+function getFilteredVendas() {
+  const num = (document.getElementById("fNum")?.value || "").trim();
+  const cli = (document.getElementById("fCli")?.value || "").toLowerCase();
+  const ini = document.getElementById("fIni")?.value || "";
+  const fim = document.getElementById("fFim")?.value || "";
+  const sit = document.getElementById("fSit")?.value || "todos";
+
+  const rows = queryAll(`
+    SELECT v.*, c.nome_razao_social AS cliente_nome, c.cpf_cnpj AS cliente_doc,
+      (SELECT id FROM notas_fiscais n WHERE n.venda_id = v.id ORDER BY n.id DESC LIMIT 1) AS nota_id,
+      (SELECT status FROM notas_fiscais n WHERE n.venda_id = v.id ORDER BY n.id DESC LIMIT 1) AS nota_status,
+      (SELECT url_danfe FROM notas_fiscais n WHERE n.venda_id = v.id ORDER BY n.id DESC LIMIT 1) AS nota_url_danfe
+    FROM vendas v
+    LEFT JOIN clientes c ON c.id = v.cliente_id
+    ORDER BY v.data_venda DESC, v.id DESC
+  `);
+
+  return rows.filter((v) => {
+    if (num && !String(v.numero_venda).includes(num)) return false;
+    if (cli && !(v.cliente_nome || "").toLowerCase().includes(cli)) return false;
+    const dia = v.data_venda.slice(0, 10);
+    if (ini && dia < ini) return false;
+    if (fim && dia > fim) return false;
+    const st = v.nota_status || "sem_nota";
+    if (sit !== "todos" && st !== sit) return false;
+    return true;
+  });
+}
+
+function renderHistoricoVendas() {
+  document.getElementById("mainContent").innerHTML = `
+    <div class="space-y-4">
+      <div class="card grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+        <div>
+          <label class="mb-1 block text-xs font-medium">Nº Venda</label>
+          <input id="fNum" oninput="atualizarTabelaHistorico()" class="input-field" placeholder="Ex: 1" />
+        </div>
+        <div>
+          <label class="mb-1 block text-xs font-medium">Cliente</label>
+          <input id="fCli" oninput="atualizarTabelaHistorico()" class="input-field" placeholder="Nome" />
+        </div>
+        <div>
+          <label class="mb-1 block text-xs font-medium">Data Inicial</label>
+          <input id="fIni" type="date" onchange="atualizarTabelaHistorico()" class="input-field" />
+        </div>
+        <div>
+          <label class="mb-1 block text-xs font-medium">Data Final</label>
+          <input id="fFim" type="date" onchange="atualizarTabelaHistorico()" class="input-field" />
+        </div>
+        <div>
+          <label class="mb-1 block text-xs font-medium">Situação Nota</label>
+          <select id="fSit" onchange="atualizarTabelaHistorico()" class="input-field">
+            <option value="todos">Todas</option>
+            <option value="sem_nota">Sem Nota</option>
+            <option value="gerada">Gerada (Sem SEFAZ)</option>
+            <option value="nao_validada">NF não validada</option>
+            <option value="autorizada">Autorizada</option>
+            <option value="processando">Processando</option>
+            <option value="rejeitada">Rejeitada</option>
+            <option value="cancelada">Cancelada</option>
+          </select>
+        </div>
+        <div class="flex items-end gap-2">
+          <button onclick="printRelatorioVendas()" class="btn-secondary flex-1"><i data-lucide="printer" class="h-4 w-4"></i> Imprimir</button>
+          <button onclick="exportVendasCSV()" class="btn-secondary" title="Exportar CSV"><i data-lucide="download" class="h-4 w-4"></i></button>
+        </div>
+      </div>
+
+      <div class="card overflow-x-auto p-0">
+        <table class="w-full text-left text-sm">
+          <thead class="border-b bg-slate-50 text-xs uppercase text-slate-500">
+            <tr>
+              <th class="px-4 py-3">Nº</th>
+              <th class="px-4 py-3">Data</th>
+              <th class="px-4 py-3">Cliente</th>
+              <th class="px-4 py-3 text-center">Itens</th>
+              <th class="px-4 py-3">Pagamento</th>
+              <th class="px-4 py-3">Nota Fiscal</th>
+              <th class="px-4 py-3 text-right">Total</th>
+              <th class="px-4 py-3 text-right">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyHistorico" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </div>
+  `;
+  atualizarTabelaHistorico();
+}
+
+function atualizarTabelaHistorico() {
+  const list = getFilteredVendas();
+  const tbody = document.getElementById("tbodyHistorico");
+  tbody.innerHTML = list.length === 0
+    ? '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-500">Nenhuma venda encontrada.</td></tr>'
+    : list.map((v) => {
+        const st = v.nota_status || "sem_nota";
+        const badge = st === "autorizada" ? "bg-emerald-100 text-emerald-800"
+          : st === "gerada" ? "bg-blue-100 text-blue-800"
+          : (st === "rejeitada" || st === "nao_validada") ? "bg-red-100 text-red-800"
+          : st === "cancelada" ? "bg-slate-200 text-slate-700"
+          : "bg-amber-100 text-amber-800";
+        const stLabel = st === "sem_nota" ? "SEM NOTA"
+          : st === "nao_validada" ? "NF NÃO VALIDADA"
+          : st === "gerada" ? "GERADA (LOCAL)"
+          : st.toUpperCase();
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-3 font-semibold">#${v.numero_venda}</td>
+            <td class="px-4 py-3 text-xs text-slate-600">${fmtDateTime(v.data_venda)}</td>
+            <td class="px-4 py-3">${esc(v.cliente_nome)}</td>
+            <td class="px-4 py-3 text-center">${v.quantidade_itens}</td>
+            <td class="px-4 py-3">${PAGAMENTOS[v.forma_pagamento]}</td>
+            <td class="px-4 py-3"><span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${badge}">${stLabel}</span></td>
+            <td class="px-4 py-3 text-right font-semibold">${fmtMoney(v.valor_total)}</td>
+            <td class="px-4 py-3 text-right whitespace-nowrap">
+              <button onclick="verDetalheVenda(${v.id})" class="rounded p-1.5 text-slate-500 hover:bg-slate-100 hover:text-emerald-700" title="Visualizar Detalhes"><i data-lucide="eye" class="h-4 w-4"></i></button>
+              <button onclick="editarVenda(${v.id})" class="rounded p-1.5 text-amber-600 hover:bg-amber-50" title="Abrir Pedido para Editar"><i data-lucide="pencil" class="h-4 w-4"></i></button>
+              <button onclick="imprimirNotaDaVenda(${v.id})" class="rounded p-1.5 text-blue-700 hover:bg-blue-50" title="Imprimir / Gerar Nota Fiscal (PDF)"><i data-lucide="file-text" class="h-4 w-4"></i></button>
+              <button onclick="printComprovanteVenda(${v.id})" class="rounded p-1.5 text-slate-500 hover:bg-slate-100 hover:text-blue-700" title="Imprimir Comprovante Não Fiscal"><i data-lucide="printer" class="h-4 w-4"></i></button>
+              <button onclick="enviarPorGmail(${v.id}, ${v.nota_id || "null"})" class="rounded p-1.5 text-red-600 hover:bg-red-50" title="Enviar Nota / Pedido por E-mail"><i data-lucide="mail" class="h-4 w-4"></i></button>
+              <button onclick="enviarPorWhatsApp(${v.id}, ${v.nota_id || "null"})" class="rounded p-1.5 text-emerald-700 hover:bg-emerald-50" title="Enviar Nota / Pedido por WhatsApp"><i data-lucide="message-circle" class="h-4 w-4"></i></button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+  lucide.createIcons();
+}
+
+async function imprimirNotaDaVenda(vendaId) {
+  const n = queryOne("SELECT * FROM notas_fiscais WHERE venda_id=? ORDER BY id DESC LIMIT 1", [vendaId]);
+  if (n) {
+    if (n.status === "autorizada" && n.url_danfe && !n.xml_autorizado) {
+      const a = document.createElement("a");
+      a.href = n.url_danfe;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.click();
+      return;
+    }
+    visualizarDanfeLocal(n.id);
+    return;
+  }
+  await gerarNotaFiscalLocal(vendaId, "55", "Venda de produção do estabelecimento", "", true);
+  if (currentPage === "historico-vendas" && document.getElementById("tbodyHistorico")) {
+    atualizarTabelaHistorico();
+  }
+}
+
+function verDetalheVenda(vendaId) {
+  const v = queryOne("SELECT v.*, c.nome_razao_social, c.cpf_cnpj FROM vendas v LEFT JOIN clientes c ON c.id=v.cliente_id WHERE v.id=?", [vendaId]);
+  const itens = queryAll("SELECT * FROM venda_itens WHERE venda_id=?", [vendaId]);
+  const nota = queryOne("SELECT id FROM notas_fiscais WHERE venda_id=? ORDER BY id DESC LIMIT 1", [vendaId]);
+  const notaArg = nota ? nota.id : "null";
+  openModal(`
+    <div class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-6 shadow-xl">
+      <div class="mb-4 flex items-center justify-between border-b pb-3">
+        <h3 class="text-lg font-semibold">Venda #${v.numero_venda}</h3>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="h-5 w-5"></i></button>
+      </div>
+      <div class="mb-4 grid gap-2 rounded-lg bg-slate-50 p-4 text-sm sm:grid-cols-2">
+        <div><strong>Cliente:</strong> ${esc(v.nome_razao_social)}</div>
+        <div><strong>CPF/CNPJ:</strong> ${fmtDoc(v.cpf_cnpj)}</div>
+        <div><strong>Data:</strong> ${fmtDateTime(v.data_venda)}</div>
+        <div><strong>Pagamento:</strong> ${PAGAMENTOS[v.forma_pagamento]}</div>
+      </div>
+      <table class="w-full text-left text-sm">
+        <thead class="border-b bg-slate-50 text-xs uppercase text-slate-500">
+          <tr><th class="px-3 py-2">Produto</th><th class="px-3 py-2 text-right">Qtd</th><th class="px-3 py-2 text-right">Unit.</th><th class="px-3 py-2 text-right">Subtotal</th></tr>
+        </thead>
+        <tbody class="divide-y">
+          ${itens.map((it) => `
+            <tr>
+              <td class="px-3 py-2">${esc(it.descricao_produto)}</td>
+              <td class="px-3 py-2 text-right">${it.quantidade} ${esc(it.unidade_medida)}</td>
+              <td class="px-3 py-2 text-right">${fmtMoney(it.preco_unitario)}</td>
+              <td class="px-3 py-2 text-right font-semibold">${fmtMoney(it.subtotal)}</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+        <div class="text-lg font-bold text-emerald-700">Total: ${fmtMoney(v.valor_total)}</div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="closeModal(); editarVenda(${v.id})" class="btn-secondary !border-amber-300 !text-amber-800 hover:!bg-amber-50"><i data-lucide="pencil" class="h-4 w-4"></i> Editar Pedido</button>
+          <button onclick="closeModal(); imprimirNotaDaVenda(${v.id})" class="btn-primary"><i data-lucide="file-text" class="h-4 w-4"></i> Imprimir Nota</button>
+          <button onclick="printComprovanteVenda(${v.id})" class="btn-secondary"><i data-lucide="printer" class="h-4 w-4"></i> Não Fiscal</button>
+          <button onclick="enviarPorGmail(${v.id}, ${notaArg})" class="btn-secondary !border-red-200 !text-red-700 hover:!bg-red-50"><i data-lucide="mail" class="h-4 w-4"></i> E-mail</button>
+          <button onclick="enviarPorWhatsApp(${v.id}, ${notaArg})" class="btn-secondary !border-emerald-200 !text-emerald-700 hover:!bg-emerald-50"><i data-lucide="message-circle" class="h-4 w-4"></i> WhatsApp</button>
+        </div>
+      </div>
+    </div>
+  `);
+}
+
+function printComprovanteVenda(vendaId) {
+  const v = queryOne("SELECT v.*, c.nome_razao_social, c.cpf_cnpj, c.cidade, c.uf FROM vendas v LEFT JOIN clientes c ON c.id=v.cliente_id WHERE v.id=?", [vendaId]);
+  const itens = queryAll("SELECT * FROM venda_itens WHERE venda_id=?", [vendaId]);
+  const e = queryOne("SELECT * FROM emitentes LIMIT 1");
+  const win = window.open("", "_blank", "width=800,height=900");
+  if (!win) { showToast("Permita pop-ups para imprimir.", "error"); return; }
+
+  win.document.write(`
+    <!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8" /><title>Comprovante #${v.numero_venda}</title>
+    <style>
+      body{font-family:Arial,sans-serif;margin:24px;font-size:13px;color:#111}
+      .aviso{border:2px dashed #b91c1c;background:#fef2f2;color:#991b1b;text-align:center;padding:10px;font-weight:bold;margin-bottom:16px}
+      .topo{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+      table{width:100%;border-collapse:collapse;margin-top:12px}
+      th,td{border-bottom:1px solid #e2e8f0;padding:8px 6px;text-align:left}
+      th{background:#f8fafc}
+    </style></head><body>
+    <div class="aviso">DOCUMENTO SEM VALOR FISCAL — COMPROVANTE SIMPLES DE VENDA (NÃO SUBSTITUI NF-e / NFC-e)</div>
+    <div class="topo">
+      <div style="width:44px;height:44px">${getLogoSvg("h-full w-full")}</div>
+      <div>
+        <h2 style="margin:0">${e ? esc(e.nome_razao_social) : "Sistema Rural de Vendas"}</h2>
+        ${e ? `<div style="font-size:12px;color:#475569">CPF/CNPJ: ${fmtDoc(e.cpf_cnpj)} ${e.inscricao_estadual ? "| IE: " + esc(e.inscricao_estadual) : ""} • ${esc(e.logradouro)}, ${esc(e.numero)} - ${esc(e.cidade)}/${esc(e.uf)}</div>` : ""}
+      </div>
+    </div>
+    <hr/>
+    <p><strong>Venda Nº:</strong> #${v.numero_venda} | <strong>Data:</strong> ${fmtDateTime(v.data_venda)} | <strong>Pagamento:</strong> ${PAGAMENTOS[v.forma_pagamento]}</p>
+    <p><strong>Cliente:</strong> ${esc(v.nome_razao_social)} | <strong>CPF/CNPJ:</strong> ${fmtDoc(v.cpf_cnpj)}</p>
+    <table><thead><tr><th>#</th><th>Produto</th><th style="text-align:right">Qtd</th><th style="text-align:right">Unit.</th><th style="text-align:right">Subtotal</th></tr></thead>
+    <tbody>${itens.map((it,i) => `<tr><td>${i+1}</td><td>${esc(it.codigo_produto)} - ${esc(it.descricao_produto)}</td><td style="text-align:right">${it.quantidade} ${esc(it.unidade_medida)}</td><td style="text-align:right">${fmtMoney(it.preco_unitario)}</td><td style="text-align:right"><strong>${fmtMoney(it.subtotal)}</strong></td></tr>`).join("")}</tbody></table>
+    <h2 style="text-align:right">TOTAL: ${fmtMoney(v.valor_total)}</h2>
+    ${v.observacoes ? `<p><strong>Observações:</strong> ${esc(v.observacoes)}</p>` : ""}
+    <script>window.onload=()=>window.print();<\/script></body></html>
+  `);
+  win.document.close();
+}
+
+function printRelatorioVendas() {
+  const list = getFilteredVendas();
+  const total = list.reduce((s, v) => s + Number(v.valor_total), 0);
+  const win = window.open("", "_blank", "width=1000,height=800");
+  if (!win) { showToast("Permita pop-ups para imprimir.", "error"); return; }
+
+  win.document.write(`
+    <!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8" /><title>Relatório de Vendas</title>
+    <style>body{font-family:Arial,sans-serif;margin:24px;font-size:12px}.topo{display:flex;align-items:center;gap:12px;margin-bottom:14px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left}th{background:#f1f5f9}</style>
+    </head><body>
+    <div class="topo">
+      <div style="width:40px;height:40px">${getLogoSvg("h-full w-full")}</div>
+      <div>
+        <h2 style="margin:0">Relatório de Vendas — Sistema Rural de Vendas</h2>
+        <div style="color:#64748b">Emitido em ${new Date().toLocaleDateString("pt-BR")} ${new Date().toLocaleTimeString("pt-BR")}</div>
+      </div>
+    </div>
+    <table><thead><tr><th>Nº</th><th>Data</th><th>Cliente</th><th>Itens</th><th>Pagamento</th><th>Nota</th><th style="text-align:right">Total</th></tr></thead>
+    <tbody>${list.map((v) => `<tr><td>#${v.numero_venda}</td><td>${fmtDateTime(v.data_venda)}</td><td>${esc(v.cliente_nome)}</td><td>${v.quantidade_itens}</td><td>${PAGAMENTOS[v.forma_pagamento]}</td><td>${(v.nota_status || "SEM NOTA").toUpperCase()}</td><td style="text-align:right"><strong>${fmtMoney(v.valor_total)}</strong></td></tr>`).join("")}</tbody></table>
+    <h3 style="text-align:right">Vendas: ${list.length} | Total Geral: ${fmtMoney(total)}</h3>
+    <script>window.onload=()=>window.print();<\/script></body></html>
+  `);
+  win.document.close();
+}
+
+function exportVendasCSV() {
+  const list = getFilteredVendas();
+  const header = "Numero;Data;Cliente;Itens;Pagamento;Situacao_Nota;Valor_Total\n";
+  const body = list.map((v) =>
+    `${v.numero_venda};${fmtDateTime(v.data_venda)};"${v.cliente_nome}";${v.quantidade_itens};${PAGAMENTOS[v.forma_pagamento]};${v.nota_status || "sem_nota"};${Number(v.valor_total).toFixed(2).replace(".", ",")}`
+  ).join("\n");
+  const blob = new Blob(["\uFEFF" + header + body], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `relatorio-vendas-${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ============================================================================
+// 11. MÓDULO: NOTAS FISCAIS (SEFAZ-BA)
+// ============================================================================
+const UF_IBGE_CODES = {
+  RO:"11",AC:"12",AM:"13",RR:"14",PA:"15",AP:"16",TO:"17",
+  MA:"21",PI:"22",CE:"23",RN:"24",PB:"25",PE:"26",AL:"27",
+  SE:"28",BA:"29",MG:"31",ES:"32",RJ:"33",SP:"35",PR:"41",
+  SC:"42",RS:"43",MS:"50",MT:"51",GO:"52",DF:"53"
+};
+
+function calcMod11DV(base43) {
+  let weight = 2;
+  let sum = 0;
+  for (let i = base43.length - 1; i >= 0; i--) {
+    sum += Number(base43[i]) * weight;
+    weight = weight === 9 ? 2 : weight + 1;
+  }
+  const mod = sum % 11;
+  const dv = (mod === 0 || mod === 1) ? 0 : 11 - mod;
+  return String(dv);
+}
+
+function gerarChaveAcessoLocal(uf, cpfCnpj, modelo, serie, numero, dateObj) {
+  const cUF = UF_IBGE_CODES[uf] || "29";
+  const yy = String(dateObj.getFullYear()).slice(-2);
+  const mm = String(dateObj.getMonth() + 1).padStart(2, "0");
+  const doc14 = onlyDigits(cpfCnpj).padStart(14, "0").slice(0, 14);
+  const mod = String(modelo || "55").padStart(2, "0");
+  const ser = String(serie || 1).padStart(3, "0");
+  const nNF = String(numero || 1).padStart(9, "0");
+  const tpEmis = "1";
+  const cNF = String(Math.floor(10000000 + Math.random() * 89999999));
+  const base43 = `${cUF}${yy}${mm}${doc14}${mod}${ser}${nNF}${tpEmis}${cNF}`;
+  return base43 + calcMod11DV(base43);
+}
+
+function validateParametrizacaoGeracaoNF(modelo, natOp, vendaId) {
+  const e = queryOne("SELECT * FROM emitentes LIMIT 1");
+  const c = queryOne("SELECT * FROM configuracoes_fiscais LIMIT 1");
+  const venda = vendaId ? queryOne("SELECT * FROM vendas WHERE id=?", [vendaId]) : null;
+  const cliente = venda ? queryOne("SELECT * FROM clientes WHERE id=?", [venda.cliente_id]) : null;
+  const itens = venda ? queryAll("SELECT * FROM venda_itens WHERE venda_id=?", [vendaId]) : [];
+  const issues = [];
+
+  if (!e) {
+    issues.push("Cadastro do Emitente não preenchido.");
+  } else {
+    if (!isValidCpfOrCnpj(e.cpf_cnpj, e.tipo_pessoa)) {
+      issues.push("CPF/CNPJ do Emitente inválido.");
+    }
+    if (!e.nome_razao_social || !e.nome_razao_social.trim()) {
+      issues.push("Nome/Razão Social do Emitente ausente.");
+    }
+    if (!e.cep || !e.logradouro || !e.numero || !e.bairro || !e.cidade || !e.uf) {
+      issues.push("Endereço completo do Emitente incompleto (CEP, logradouro, número, bairro, cidade e UF).");
+    }
+    if (!e.inscricao_estadual || !String(e.inscricao_estadual).trim()) {
+      issues.push("Inscrição Estadual (IE) do Emitente ausente.");
+    }
+    if (!e.certificado_nome || !String(e.certificado_nome).trim()) {
+      issues.push("Certificado Digital A1 (.pfx / .p12) não anexado no Emitente.");
+    } else if (e.certificado_validade) {
+      const hoje = new Date().toISOString().slice(0, 10);
+      if (e.certificado_validade < hoje) {
+        issues.push(`Certificado Digital vencido em ${e.certificado_validade}.`);
+      }
+    }
+  }
+
+  if (!c) {
+    issues.push("Configurações Fiscais não preenchidas.");
+  } else {
+    const serie = modelo === "65" ? Number(c.serie_nfce) : Number(c.serie_nfe);
+    const proxNum = modelo === "65" ? Number(c.proximo_numero_nfce) : Number(c.proximo_numero_nfe);
+    if (!Number.isInteger(serie) || serie < 1) {
+      issues.push(`Série da ${modelo === "65" ? "NFC-e (65)" : "NF-e (55)"} inválida nas Configurações.`);
+    }
+    if (!Number.isInteger(proxNum) || proxNum < 1) {
+      issues.push(`Próximo número da ${modelo === "65" ? "NFC-e (65)" : "NF-e (55)"} inválido nas Configurações.`);
+    }
+    if (modelo === "65") {
+      if (e && e.tipo_pessoa === "PF") {
+        issues.push("Na SEFAZ-BA, Produtor Rural PF (CPF) deve emitir NF-e modelo 55 (NFC-e 65 exige CNPJ).");
+      }
+      if (!c.csc_id || !c.csc_codigo) {
+        issues.push("ID e Código CSC obrigatórios na parametrização para NFC-e (modelo 65).");
+      }
+    }
+  }
+
+  if (!natOp || !natOp.trim()) {
+    issues.push("Natureza da Operação não informada.");
+  }
+
+  if (!venda) {
+    issues.push("Venda não selecionada ou não encontrada.");
+  } else if (itens.length === 0) {
+    issues.push("A venda selecionada não possui itens.");
+  } else {
+    itens.forEach((it, idx) => {
+      const n = idx + 1;
+      if (onlyDigits(it.ncm).length !== 8) {
+        issues.push(`Item ${n} (${it.descricao_produto}): NCM inválido (deve ter 8 dígitos).`);
+      }
+      if (onlyDigits(it.cfop).length !== 4) {
+        issues.push(`Item ${n} (${it.descricao_produto}): CFOP inválido (deve ter 4 dígitos).`);
+      }
+      if (!it.cst_csosn || !String(it.cst_csosn).trim()) {
+        issues.push(`Item ${n} (${it.descricao_produto}): CST/CSOSN não informado.`);
+      }
+    });
+  }
+
+  return {
+    valid: issues.length === 0,
+    issues,
+    emitente: e,
+    config: c,
+    venda,
+    cliente,
+    itens,
+  };
+}
+
+function gerarXmlLocal(nota, emitente, venda, cliente, itens, natOp, infoComp) {
+  const docEmit = emitente ? onlyDigits(emitente.cpf_cnpj) : "";
+  const docDest = cliente ? onlyDigits(cliente.cpf_cnpj) : "";
+  const itemsXml = itens.map((it, idx) => `
+      <det nItem="${idx + 1}">
+        <prod>
+          <cProd>${esc(it.codigo_produto)}</cProd>
+          <xProd>${esc(it.descricao_produto)}</xProd>
+          <NCM>${esc(onlyDigits(it.ncm))}</NCM>
+          <CFOP>${esc(onlyDigits(it.cfop))}</CFOP>
+          <uCom>${esc(it.unidade_medida)}</uCom>
+          <qCom>${Number(it.quantidade).toFixed(4)}</qCom>
+          <vUnCom>${Number(it.preco_unitario).toFixed(4)}</vUnCom>
+          <vProd>${Number(it.subtotal).toFixed(2)}</vProd>
+        </prod>
+        <imposto>
+          <ICMS><ICMSSN><orig>${esc(it.origem_mercadoria || "0")}</orig><CSOSN>${esc(it.cst_csosn)}</CSOSN></ICMSSN></ICMS>
+        </imposto>
+      </det>`).join("");
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<nfeProc versao="4.00" xmlns="http://www.portalfiscal.inf.br/nfe">
+  <NFe>
+    <infNFe Id="NFe${esc(nota.chave_acesso || "")}" versao="4.00">
+      <ide>
+        <mod>${esc(nota.modelo)}</mod>
+        <serie>${esc(nota.serie || 1)}</serie>
+        <nNF>${esc(nota.numero || 1)}</nNF>
+        <dhEmi>${esc(nota.emitida_em || new Date().toISOString())}</dhEmi>
+        <tpAmb>${nota.ambiente === "producao" ? "1" : "2"}</tpAmb>
+        <natOp>${esc(natOp)}</natOp>
+      </ide>
+      <emit>
+        ${emitente && emitente.tipo_pessoa === "PJ" ? `<CNPJ>${docEmit}</CNPJ>` : `<CPF>${docEmit}</CPF>`}
+        <xNome>${esc(emitente ? emitente.nome_razao_social : "")}</xNome>
+        <IE>${esc(emitente ? emitente.inscricao_estadual || "" : "")}</IE>
+      </emit>
+      <dest>
+        ${cliente && cliente.tipo_pessoa === "PJ" ? `<CNPJ>${docDest}</CNPJ>` : `<CPF>${docDest}</CPF>`}
+        <xNome>${esc(cliente ? cliente.nome_razao_social : "")}</xNome>
+      </dest>
+      ${itemsXml}
+      <total>
+        <ICMSTot>
+          <vProd>${Number(venda.valor_total).toFixed(2)}</vProd>
+          <vNF>${Number(venda.valor_total).toFixed(2)}</vNF>
+        </ICMSTot>
+      </total>
+      ${infoComp ? `<infAdic><infCpl>${esc(infoComp)}</infCpl></infAdic>` : ""}
+    </infNFe>
+  </NFe>
+  <protNFe versao="4.00">
+    <infProt>
+      <xMotivo>${nota.status === "nao_validada" ? "NF nao validada - parametrizacao incorreta" : "NF gerada localmente (sem envio para a SEFAZ)"}</xMotivo>
+    </infProt>
+  </protNFe>
+</nfeProc>`;
+}
+
+let currentDanfePreviewData = null;
+
+function buildDanfeContentHtml(nota, emitente, venda, cliente, itens, extraIssues = []) {
+  const isInvalid = nota.status === "nao_validada";
+  const issuesList = extraIssues.length
+    ? extraIssues
+    : (nota.motivo_sefaz && isInvalid
+      ? nota.motivo_sefaz.replace(/^NF não validada:\s*/i, "").split(" | ").filter(Boolean)
+      : []);
+
+  return `
+    ${isInvalid
+      ? `<div class="banner-invalid">
+          <div style="font-size:15px;font-weight:bold">NF NÃO VALIDADA — PARAMETRIZAÇÃO INCORRETA (SEM VALOR FISCAL)</div>
+          <div style="margin-top:6px;font-size:12px">Pendências detectadas na parametrização:</div>
+          <ul style="margin:6px 0 0 18px;padding:0;font-size:11px">${issuesList.map((m) => `<li>${esc(m)}</li>`).join("")}</ul>
+        </div>`
+      : `<div class="banner-local">
+          <strong>NOTA FISCAL GERADA LOCALMENTE (SEM ENVIO PARA A SEFAZ)</strong> — Documento gerado com parametrização fiscal validada no sistema.
+        </div>`
+    }
+    <div class="box">
+      <div class="grid">
+        <div>
+          <span class="lbl">Emitente</span>
+          <strong>${esc(emitente ? emitente.nome_razao_social : "Não cadastrado")}</strong><br/>
+          CPF/CNPJ: ${emitente ? fmtDoc(emitente.cpf_cnpj) : "-"} | IE: ${emitente ? esc(emitente.inscricao_estadual || "Não informada") : "-"}<br/>
+          ${emitente ? `${esc(emitente.logradouro || "")}, ${esc(emitente.numero || "")} — ${esc(emitente.bairro || "")} — ${esc(emitente.cidade || "")}/${esc(emitente.uf || "")}` : ""}
+        </div>
+        <div style="text-align:center">
+          <span class="lbl">DANFE — Documento Auxiliar</span>
+          <strong style="font-size:14px">${nota.modelo === "65" ? "NFC-e (Mod. 65)" : "NF-e (Mod. 55)"}</strong><br/>
+          Nº ${nota.numero || "-"} · Série ${nota.serie || "-"}<br/>
+          Ambiente: ${esc(nota.ambiente === "producao" ? "Produção" : "Homologação")}
+        </div>
+        <div>
+          <span class="lbl">Chave de Acesso</span>
+          <span class="mono" style="font-weight:bold;word-break:break-all">${nota.chave_acesso ? esc(nota.chave_acesso.replace(/(\d{4})(?=\d)/g, "$1 ")) : "NF NÃO VALIDADA — CHAVE NÃO GERADA"}</span>
+        </div>
+      </div>
+    </div>
+    <div class="box">
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
+        <div><span class="lbl">Destinatário</span><strong>${esc(cliente ? cliente.nome_razao_social : "-")}</strong><br/>CPF/CNPJ: ${cliente ? fmtDoc(cliente.cpf_cnpj) : "-"}</div>
+        <div><span class="lbl">Venda de Origem</span><strong>Venda #${venda ? venda.numero_venda : "-"}</strong><br/>Data: ${venda ? fmtDateTime(venda.data_venda) : "-"}</div>
+        <div><span class="lbl">Valor Total da NF</span><strong style="font-size:14px">${fmtMoney(nota.valor_total)}</strong></div>
+      </div>
+    </div>
+    <table>
+      <thead><tr><th>#</th><th>Cód.</th><th>Descrição</th><th>NCM</th><th>CFOP</th><th>CST/CSOSN</th><th>UN</th><th style="text-align:right">Qtd</th><th style="text-align:right">V. Unit.</th><th style="text-align:right">Subtotal</th></tr></thead>
+      <tbody>${itens.map((it, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td class="mono">${esc(it.codigo_produto)}</td>
+          <td>${esc(it.descricao_produto)}</td>
+          <td class="mono">${esc(it.ncm)}</td>
+          <td class="mono">${esc(it.cfop)}</td>
+          <td class="mono">${esc(it.cst_csosn)}</td>
+          <td>${esc(it.unidade_medida)}</td>
+          <td style="text-align:right">${Number(it.quantidade).toFixed(3)}</td>
+          <td style="text-align:right">${fmtMoney(it.preco_unitario)}</td>
+          <td style="text-align:right"><strong>${fmtMoney(it.subtotal)}</strong></td>
+        </tr>`).join("")}
+      </tbody>
+    </table>
+  `;
+}
+
+function buildDanfeHtmlLocal(nota, emitente, venda, cliente, itens, extraIssues = []) {
+  const isInvalid = nota.status === "nao_validada";
+  const bodyHtml = buildDanfeContentHtml(nota, emitente, venda, cliente, itens, extraIssues);
+  return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8" />
+    <title>${isInvalid ? "NF NÃO VALIDADA" : `DANFE ${nota.modelo === "65" ? "NFC-e" : "NF-e"} Nº ${nota.numero}`}</title>
+    <style>
+      body{font-family:Arial,Helvetica,sans-serif;margin:24px;font-size:12px;color:#0f172a}
+      .banner-invalid{border:2px solid #dc2626;background:#fef2f2;color:#991b1b;padding:12px;margin-bottom:14px}
+      .banner-local{border:1px solid #059669;background:#ecfdf5;color:#065f46;padding:10px;margin-bottom:14px;font-size:12px}
+      .box{border:1px solid #334155;padding:10px;margin-bottom:10px}
+      .grid{display:grid;grid-template-columns:1.4fr 1fr 1.4fr;gap:10px}
+      .lbl{font-size:10px;text-transform:uppercase;color:#475569;display:block;margin-bottom:2px}
+      .mono{font-family:monospace}
+      table{width:100%;border-collapse:collapse;margin-top:8px}
+      th,td{border:1px solid #475569;padding:6px;font-size:11px;text-align:left}
+      th{background:#f1f5f9}
+      @media print { .no-print { display: none !important; } body { margin: 10mm; } }
+    </style></head><body>
+    ${bodyHtml}
+    <div style="margin-top:16px;text-align:right" class="no-print">
+      <button onclick="window.print()" style="padding:8px 14px;cursor:pointer">Imprimir / Salvar PDF</button>
+    </div>
+  </body></html>`;
+}
+
+function pdfToWinAnsiLiteral(text) {
+  const clean = String(text ?? "")
+    .replace(/[\u2014\u2013]/g, "-")
+    .replace(/\u2022/g, "-")
+    .replace(/[\r\n\t]+/g, " ");
+  const bytes = [40]; // '('
+  for (let i = 0; i < clean.length; i++) {
+    let code = clean.charCodeAt(i);
+    if (code === 40 || code === 41 || code === 92) {
+      bytes.push(92, code); // escape ( ) \
+    } else if (code >= 32 && code <= 126) {
+      bytes.push(code);
+    } else if (code >= 160 && code <= 255) {
+      bytes.push(code); // Latin-1 matches WinAnsiEncoding
+    } else {
+      bytes.push(63); // '?'
+    }
+  }
+  bytes.push(41); // ')'
+  return bytes;
+}
+
+function pdfWrapLine(text, maxChars) {
+  const words = String(text ?? "").trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return [""];
+  const lines = [];
+  let cur = "";
+  for (const w of words) {
+    if (w.length > maxChars) {
+      if (cur) { lines.push(cur); cur = ""; }
+      for (let i = 0; i < w.length; i += maxChars) {
+        lines.push(w.slice(i, i + maxChars));
+      }
+      continue;
+    }
+    const candidate = cur ? cur + " " + w : w;
+    if (candidate.length <= maxChars) {
+      cur = candidate;
+    } else {
+      lines.push(cur);
+      cur = w;
+    }
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+
+function buildDanfePdfBlobLocal(nota, emitente, venda, cliente, itens, extraIssues = []) {
+  const isInvalid = nota.status === "nao_validada";
+  const issuesList = extraIssues.length
+    ? extraIssues
+    : (nota.motivo_sefaz && isInvalid
+      ? nota.motivo_sefaz.replace(/^NF não validada:\s*/i, "").split(" | ").filter(Boolean)
+      : []);
+
+  const PAGE_W = 595.28;
+  const PAGE_H = 841.89;
+  const MARGIN = 28;
+  const CONTENT_W = PAGE_W - MARGIN * 2;
+
+  const pages = [];
+  let cmds = [];
+  let y = PAGE_H - MARGIN;
+
+  const pushStr = (arr, s) => {
+    for (let i = 0; i < s.length; i++) arr.push(s.charCodeAt(i) & 0xff);
+  };
+  const addTextCmd = (font, size, x, yPos, text, rgb = [0.06, 0.09, 0.16]) => {
+    const out = [];
+    pushStr(out, `BT /${font} ${size} Tf ${rgb[0]} ${rgb[1]} ${rgb[2]} rg 1 0 0 1 ${x.toFixed(2)} ${yPos.toFixed(2)} Tm `);
+    const lit = pdfToWinAnsiLiteral(text);
+    for (let i = 0; i < lit.length; i++) out.push(lit[i]);
+    pushStr(out, " Tj ET\n");
+    cmds.push(out);
+  };
+  const addRectCmd = (x, yBottom, w, h, strokeRgb, fillRgb = null, lineWidth = 0.8) => {
+    const out = [];
+    pushStr(out, `q ${lineWidth} w ${strokeRgb[0]} ${strokeRgb[1]} ${strokeRgb[2]} RG `);
+    if (fillRgb) {
+      pushStr(out, `${fillRgb[0]} ${fillRgb[1]} ${fillRgb[2]} rg ${x.toFixed(2)} ${yBottom.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re B Q\n`);
+    } else {
+      pushStr(out, `${x.toFixed(2)} ${yBottom.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re S Q\n`);
+    }
+    cmds.push(out);
+  };
+  const addLineCmd = (x1, y1, x2, y2, strokeRgb = [0.3, 0.35, 0.42], lineWidth = 0.6) => {
+    const out = [];
+    pushStr(out, `q ${lineWidth} w ${strokeRgb[0]} ${strokeRgb[1]} ${strokeRgb[2]} RG ${x1.toFixed(2)} ${y1.toFixed(2)} m ${x2.toFixed(2)} ${y2.toFixed(2)} l S Q\n`);
+    cmds.push(out);
+  };
+  const newPage = () => {
+    if (cmds.length) pages.push(cmds);
+    cmds = [];
+    y = PAGE_H - MARGIN;
+  };
+
+  // 1. Banner de Status (NF NÃO VALIDADA ou GERADA LOCALMENTE)
+  if (isInvalid) {
+    const wrappedIssues = [];
+    issuesList.forEach((msg) => {
+      const lines = pdfWrapLine("- " + msg, 92);
+      lines.forEach((l) => wrappedIssues.push(l));
+    });
+    const boxH = 38 + wrappedIssues.length * 12;
+    addRectCmd(MARGIN, y - boxH, CONTENT_W, boxH, [0.86, 0.15, 0.15], [0.996, 0.949, 0.949], 1.4);
+    addTextCmd("F2", 11, MARGIN + 10, y - 16, "NF NÃO VALIDADA - PARAMETRIZAÇÃO INCORRETA (SEM VALOR FISCAL)", [0.6, 0.11, 0.11]);
+    addTextCmd("F1", 8.5, MARGIN + 10, y - 29, "Pendências detectadas na parametrização (PDF gerado para conferência):", [0.55, 0.12, 0.12]);
+    wrappedIssues.forEach((line, idx) => {
+      addTextCmd("F1", 8.5, MARGIN + 12, y - 41 - idx * 12, line, [0.55, 0.12, 0.12]);
+    });
+    y -= boxH + 10;
+  } else {
+    const boxH = 26;
+    addRectCmd(MARGIN, y - boxH, CONTENT_W, boxH, [0.02, 0.59, 0.41], [0.925, 0.992, 0.961], 1);
+    addTextCmd("F2", 9.5, MARGIN + 10, y - 16, "NOTA FISCAL GERADA LOCALMENTE (SEM ENVIO PARA A SEFAZ)", [0.02, 0.37, 0.27]);
+    y -= boxH + 10;
+  }
+
+  // 2. Quadro Emitente / DANFE / Chave
+  const emitLines = [
+    emitente ? emitente.nome_razao_social : "Emitente não cadastrado",
+    `CPF/CNPJ: ${emitente ? fmtDoc(emitente.cpf_cnpj) : "-"} | IE: ${emitente ? (emitente.inscricao_estadual || "Não informada") : "-"}`,
+    ...pdfWrapLine(emitente ? `${emitente.logradouro || ""}, ${emitente.numero || ""} - ${emitente.bairro || ""} - ${emitente.cidade || ""}/${emitente.uf || ""}` : "-", 42)
+  ];
+  const chaveFmt = nota.chave_acesso ? nota.chave_acesso.replace(/(\d{4})(?=\d)/g, "$1 ") : "NF NÃO VALIDADA - CHAVE NÃO GERADA";
+  const chaveLines = pdfWrapLine(chaveFmt, 28);
+  const headerH = Math.max(70, 26 + Math.max(emitLines.length, chaveLines.length + 1) * 11);
+
+  addRectCmd(MARGIN, y - headerH, CONTENT_W, headerH, [0.2, 0.25, 0.33], null, 0.8);
+  const col1W = CONTENT_W * 0.40;
+  const col2W = CONTENT_W * 0.24;
+  addLineCmd(MARGIN + col1W, y, MARGIN + col1W, y - headerH);
+  addLineCmd(MARGIN + col1W + col2W, y, MARGIN + col1W + col2W, y - headerH);
+
+  addTextCmd("F1", 7.5, MARGIN + 8, y - 12, "EMITENTE", [0.28, 0.33, 0.41]);
+  emitLines.forEach((l, idx) => {
+    addTextCmd(idx === 0 ? "F2" : "F1", idx === 0 ? 9.5 : 8, MARGIN + 8, y - 24 - idx * 11, l);
+  });
+
+  const c2x = MARGIN + col1W + 8;
+  addTextCmd("F1", 7.5, c2x, y - 12, "DANFE - DOC. AUXILIAR", [0.28, 0.33, 0.41]);
+  addTextCmd("F2", 10, c2x, y - 26, nota.modelo === "65" ? "NFC-e (Mod. 65)" : "NF-e (Mod. 55)");
+  addTextCmd("F1", 8.5, c2x, y - 39, `No. ${nota.numero || "-"} | Série ${nota.serie || "-"}`);
+  addTextCmd("F1", 8, c2x, y - 51, `Amb.: ${nota.ambiente === "producao" ? "Produção" : "Homologação"}`);
+
+  const c3x = MARGIN + col1W + col2W + 8;
+  addTextCmd("F1", 7.5, c3x, y - 12, "CHAVE DE ACESSO", [0.28, 0.33, 0.41]);
+  chaveLines.forEach((l, idx) => {
+    addTextCmd("F3", 8, c3x, y - 25 - idx * 11, l);
+  });
+  y -= headerH + 8;
+
+  // 3. Quadro Destinatário / Venda / Total
+  const destH = 44;
+  addRectCmd(MARGIN, y - destH, CONTENT_W, destH, [0.2, 0.25, 0.33], null, 0.8);
+  const dCol1 = CONTENT_W * 0.44;
+  const dCol2 = CONTENT_W * 0.30;
+  addLineCmd(MARGIN + dCol1, y, MARGIN + dCol1, y - destH);
+  addLineCmd(MARGIN + dCol1 + dCol2, y, MARGIN + dCol1 + dCol2, y - destH);
+
+  addTextCmd("F1", 7.5, MARGIN + 8, y - 11, "DESTINATÁRIO", [0.28, 0.33, 0.41]);
+  addTextCmd("F2", 9, MARGIN + 8, y - 23, (cliente ? cliente.nome_razao_social : "-").slice(0, 38));
+  addTextCmd("F1", 8, MARGIN + 8, y - 35, `CPF/CNPJ: ${cliente ? fmtDoc(cliente.cpf_cnpj) : "-"}`);
+
+  addTextCmd("F1", 7.5, MARGIN + dCol1 + 8, y - 11, "VENDA DE ORIGEM", [0.28, 0.33, 0.41]);
+  addTextCmd("F2", 9, MARGIN + dCol1 + 8, y - 23, `Venda #${venda ? venda.numero_venda : "-"}`);
+  addTextCmd("F1", 8, MARGIN + dCol1 + 8, y - 35, `Data: ${venda ? fmtDateTime(venda.data_venda) : "-"}`);
+
+  addTextCmd("F1", 7.5, MARGIN + dCol1 + dCol2 + 8, y - 11, "VALOR TOTAL DA NF", [0.28, 0.33, 0.41]);
+  addTextCmd("F2", 11, MARGIN + dCol1 + dCol2 + 8, y - 28, fmtMoney(nota.valor_total), [0.02, 0.47, 0.34]);
+  y -= destH + 12;
+
+  // 4. Tabela de Itens
+  const cols = [
+    { label: "#", x: MARGIN + 4 },
+    { label: "Cód.", x: MARGIN + 22 },
+    { label: "Descrição", x: MARGIN + 66 },
+    { label: "NCM", x: MARGIN + 222 },
+    { label: "CFOP", x: MARGIN + 276 },
+    { label: "CST", x: MARGIN + 312 },
+    { label: "UN", x: MARGIN + 348 },
+    { label: "Qtd", x: MARGIN + 382 },
+    { label: "V. Unit.", x: MARGIN + 428 },
+    { label: "Subtotal", x: MARGIN + 485 },
+  ];
+
+  const drawTableHeader = () => {
+    addRectCmd(MARGIN, y - 18, CONTENT_W, 18, [0.28, 0.33, 0.41], [0.945, 0.96, 0.976], 0.7);
+    cols.forEach((c) => addTextCmd("F2", 7.5, c.x, y - 12, c.label, [0.1, 0.14, 0.2]));
+    y -= 18;
+  };
+  drawTableHeader();
+
+  itens.forEach((it, idx) => {
+    if (y < MARGIN + 42) {
+      newPage();
+      drawTableHeader();
+    }
+    const rowH = 17;
+    addRectCmd(MARGIN, y - rowH, CONTENT_W, rowH, [0.65, 0.7, 0.76], null, 0.5);
+    addTextCmd("F1", 7.5, cols[0].x, y - 11.5, String(idx + 1));
+    addTextCmd("F3", 7.2, cols[1].x, y - 11.5, String(it.codigo_produto || "-").slice(0, 8));
+    addTextCmd("F1", 7.5, cols[2].x, y - 11.5, String(it.descricao_produto || "-").slice(0, 32));
+    addTextCmd("F3", 7.2, cols[3].x, y - 11.5, String(it.ncm || "-").slice(0, 10));
+    addTextCmd("F3", 7.2, cols[4].x, y - 11.5, String(it.cfop || "-").slice(0, 6));
+    addTextCmd("F3", 7.2, cols[5].x, y - 11.5, String(it.cst_csosn || "-").slice(0, 6));
+    addTextCmd("F1", 7.5, cols[6].x, y - 11.5, String(it.unidade_medida || "-").slice(0, 4));
+    addTextCmd("F1", 7.5, cols[7].x, y - 11.5, Number(it.quantidade || 0).toFixed(2));
+    addTextCmd("F1", 7.5, cols[8].x, y - 11.5, fmtMoney(it.preco_unitario));
+    addTextCmd("F2", 7.5, cols[9].x, y - 11.5, fmtMoney(it.subtotal));
+    y -= rowH;
+  });
+
+  // Rodapé
+  y -= 16;
+  if (y < MARGIN + 20) newPage();
+  addTextCmd("F1", 7.5, MARGIN, y, `Documento gerado em ${new Date().toLocaleString("pt-BR")} - Sistema Rural de Vendas (SQLite Local)`, [0.45, 0.5, 0.58]);
+  pages.push(cmds);
+
+  // Montagem binária do arquivo PDF 1.4 com tabela xref exata
+  const objs = [];
+  // Obj 1: Catalog, Obj 2: Pages (placeholder), Obj 3..5: Fonts
+  const fontBaseId = 3;
+  const firstPageObjId = 6;
+  const pageObjIds = pages.map((_, i) => firstPageObjId + i * 2);
+
+  const strBytes = (s) => {
+    const b = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i) & 0xff;
+    return b;
+  };
+  const concatBytes = (chunks) => {
+    const total = chunks.reduce((acc, c) => acc + c.length, 0);
+    const res = new Uint8Array(total);
+    let offset = 0;
+    for (const c of chunks) { res.set(c, offset); offset += c.length; }
+    return res;
+  };
+
+  objs.push(strBytes("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n"));
+  objs.push(strBytes(`2 0 obj\n<< /Type /Pages /Kids [${pageObjIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${pageObjIds.length} >>\nendobj\n`));
+  objs.push(strBytes(`${fontBaseId} 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n`));
+  objs.push(strBytes(`${fontBaseId + 1} 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>\nendobj\n`));
+  objs.push(strBytes(`${fontBaseId + 2} 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>\nendobj\n`));
+
+  pages.forEach((pageCmds, i) => {
+    const pId = firstPageObjId + i * 2;
+    const cId = pId + 1;
+    const streamBytes = concatBytes(pageCmds.map((arr) => new Uint8Array(arr)));
+    objs.push(strBytes(`${pId} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] /Resources << /Font << /F1 ${fontBaseId} 0 R /F2 ${fontBaseId + 1} 0 R /F3 ${fontBaseId + 2} 0 R >> >> /Contents ${cId} 0 R >>\nendobj\n`));
+    objs.push(concatBytes([
+      strBytes(`${cId} 0 obj\n<< /Length ${streamBytes.length} >>\nstream\n`),
+      streamBytes,
+      strBytes("\nendstream\nendobj\n"),
+    ]));
+  });
+
+  const parts = [strBytes("%PDF-1.4\n")];
+  let cursor = parts[0].length;
+  const offsets = [0];
+  for (const obj of objs) {
+    offsets.push(cursor);
+    parts.push(obj);
+    cursor += obj.length;
+  }
+  const xrefPos = cursor;
+  let xref = `xref\n0 ${offsets.length}\n0000000000 65535 f \n`;
+  for (let i = 1; i < offsets.length; i++) {
+    xref += String(offsets[i]).padStart(10, "0") + " 00000 n \n";
+  }
+  xref += `trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`;
+  parts.push(strBytes(xref));
+
+  return new Blob([concatBytes(parts)], { type: "application/pdf" });
+}
+
+function getLocalDanfeData(notaId = null) {
+  if (notaId && notaId !== "draft") {
+    const n = queryOne("SELECT * FROM notas_fiscais WHERE id=?", [notaId]);
+    if (!n) return null;
+    const emitente = queryOne("SELECT * FROM emitentes WHERE id=?", [n.emitente_id]) || queryOne("SELECT * FROM emitentes LIMIT 1");
+    const venda = queryOne("SELECT * FROM vendas WHERE id=?", [n.venda_id]);
+    const cliente = venda ? queryOne("SELECT * FROM clientes WHERE id=?", [venda.cliente_id]) : null;
+    const itens = venda ? queryAll("SELECT * FROM venda_itens WHERE venda_id=?", [venda.id]) : [];
+    return { nota: n, emitente, venda, cliente, itens, extraIssues: [] };
+  }
+  if (lastLocalNfFeedback && lastLocalNfFeedback.previewData) {
+    return lastLocalNfFeedback.previewData;
+  }
+  return currentDanfePreviewData;
+}
+
+function getFiscalRequirements(modelo) {
+  const e = queryOne("SELECT * FROM emitentes LIMIT 1");
+  const c = queryOne("SELECT * FROM configuracoes_fiscais LIMIT 1");
+  const missing = [];
+  if (!e) missing.push("Cadastro do Emitente não preenchido.");
+  else {
+    if (!e.inscricao_estadual) missing.push("Inscrição Estadual (IE) do Emitente ausente.");
+    if (!e.certificado_nome) missing.push("Certificado Digital A1 (.pfx) não anexado.");
+  }
+  if (!c) missing.push("Configurações Fiscais não preenchidas.");
+  else {
+    const token = c.ambiente === "producao" ? c.api_token_producao : c.api_token_homologacao;
+    if (!token) missing.push(`Token API do provedor (${c.provedor}) para ${c.ambiente} ausente.`);
+    if (modelo === "65") {
+      if (e && e.tipo_pessoa === "PF") missing.push("Na SEFAZ-BA, Produtor Rural PF (CPF) deve emitir NF-e modelo 55 (NFC-e 65 exige CNPJ).");
+      if (!c.csc_id || !c.csc_codigo) missing.push("ID/Código CSC obrigatório para NFC-e 65 na SEFAZ-BA.");
+    }
+  }
+  return { emitente: e, config: c, missing };
+}
+
+function renderNotasFiscais() {
+  const modeloAtual = document.getElementById("nfModelo")?.value || "55";
+  const { config, missing } = getFiscalRequirements(modeloAtual);
+  const vendas = queryAll(`
+    SELECT v.*, c.nome_razao_social AS cliente_nome
+    FROM vendas v
+    LEFT JOIN clientes c ON c.id = v.cliente_id
+    WHERE v.id NOT IN (SELECT venda_id FROM notas_fiscais WHERE status='autorizada')
+    ORDER BY v.data_venda DESC
+  `);
+  const notas = queryAll(`
+    SELECT n.*, v.numero_venda, c.nome_razao_social AS cliente_nome
+    FROM notas_fiscais n
+    LEFT JOIN vendas v ON v.id = n.venda_id
+    LEFT JOIN clientes c ON c.id = v.cliente_id
+    ORDER BY n.created_at DESC, n.id DESC
+  `);
+
+  let feedbackHtml = "";
+  if (lastLocalNfFeedback) {
+    const refId = lastLocalNfFeedback.notaId || "'draft'";
+    const vendaRef = lastLocalNfFeedback.previewData?.venda?.id || "null";
+    if (lastLocalNfFeedback.status === "nao_validada") {
+      feedbackHtml = `
+        <div class="rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-900">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div class="text-base font-bold text-red-900">NF não validada</div>
+              <p class="mt-0.5 text-xs text-red-800">A parametrização para a geração da NF não está correta, mas o PDF foi gerado mesmo assim com o aviso de pendência:</p>
+              <ul class="mt-2 list-disc space-y-1 pl-5 text-xs text-red-800">
+                ${lastLocalNfFeedback.issues.map((m) => `<li>${esc(m)}</li>`).join("")}
+              </ul>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="baixarPdfDanfeLocal(${refId})" class="btn-danger !text-xs"><i data-lucide="file-down" class="h-3.5 w-3.5"></i> Baixar PDF (NF não validada)</button>
+              <button type="button" onclick="visualizarDanfeLocal(${refId})" class="btn-secondary !border-red-300 !text-red-800 !text-xs"><i data-lucide="eye" class="h-3.5 w-3.5"></i> Visualizar / Imprimir</button>
+              <button type="button" onclick="enviarPorGmail(${vendaRef}, ${refId})" class="btn-secondary !border-red-300 !text-red-800 !text-xs"><i data-lucide="mail" class="h-3.5 w-3.5"></i> E-mail</button>
+              <button type="button" onclick="enviarPorWhatsApp(${vendaRef}, ${refId})" class="btn-secondary !border-emerald-300 !text-emerald-800 !text-xs"><i data-lucide="message-circle" class="h-3.5 w-3.5"></i> WhatsApp</button>
+              <button type="button" onclick="navigate('emitente')" class="btn-secondary !border-red-300 !text-red-800 !text-xs">Emitente</button>
+              <button type="button" onclick="navigate('configuracoes')" class="btn-secondary !border-red-300 !text-red-800 !text-xs">Configurações</button>
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (lastLocalNfFeedback.status === "gerada") {
+      feedbackHtml = `
+        <div class="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-950">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="font-bold text-emerald-900">NF Nº ${lastLocalNfFeedback.numero} (Série ${lastLocalNfFeedback.serie}) gerada sem envio para a SEFAZ!</div>
+              <div class="mt-1 font-mono text-xs text-emerald-800">Chave: ${esc(lastLocalNfFeedback.chaveAcesso)}</div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="baixarPdfDanfeLocal(${refId})" class="btn-primary !text-xs"><i data-lucide="file-down" class="h-3.5 w-3.5"></i> Baixar PDF</button>
+              <button type="button" onclick="visualizarDanfeLocal(${refId})" class="btn-secondary !text-xs"><i data-lucide="printer" class="h-3.5 w-3.5"></i> Visualizar / Imprimir</button>
+              <button type="button" onclick="enviarPorGmail(${vendaRef}, ${refId})" class="btn-secondary !border-red-200 !text-red-700 !text-xs"><i data-lucide="mail" class="h-3.5 w-3.5"></i> E-mail</button>
+              <button type="button" onclick="enviarPorWhatsApp(${vendaRef}, ${refId})" class="btn-secondary !border-emerald-300 !text-emerald-800 !text-xs"><i data-lucide="message-circle" class="h-3.5 w-3.5"></i> WhatsApp</button>
+              <button type="button" onclick="baixarDanfeHtmlLocal(${refId})" class="btn-secondary !text-xs"><i data-lucide="download" class="h-3.5 w-3.5"></i> HTML</button>
+              <button type="button" onclick="baixarXmlLocal(${refId})" class="btn-secondary !text-xs"><i data-lucide="file-code" class="h-3.5 w-3.5"></i> XML</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+  }
+
+  document.getElementById("mainContent").innerHTML = `
+    <div class="space-y-6">
+      ${
+        missing.length > 0
+          ? `<div class="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+              <div class="font-semibold">Requisitos pendentes para emissão real na SEFAZ-BA:</div>
+              <ul class="mt-2 list-disc space-y-1 pl-5 text-xs">${missing.map((m) => `<li>${esc(m)}</li>`).join("")}</ul>
+             </div>`
+          : `<div class="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
+              Pronto para transmissão • Ambiente: <strong class="uppercase">${esc(config.ambiente)}</strong> (${esc(config.provedor)})
+             </div>`
+      }
+
+      ${feedbackHtml}
+
+      <form id="emitirNfForm" class="card space-y-4">
+        <h3 class="border-b pb-3 text-base font-semibold">Emitir Nota Fiscal Eletrônica (SEFAZ-BA)</h3>
+        <div class="grid gap-4 sm:grid-cols-4">
+          <div class="sm:col-span-2">
+            <label class="mb-1 block text-sm font-medium">Venda *</label>
+            <select id="nfVendaId" required class="input-field">
+              <option value="">Selecione uma venda...</option>
+              ${vendas.map((v) => `<option value="${v.id}">Venda #${v.numero_venda} — ${esc(v.cliente_nome)} — ${fmtMoney(v.valor_total)}</option>`).join("")}
+            </select>
+          </div>
+          <div>
+            <label class="mb-1 block text-sm font-medium">Modelo *</label>
+            <select id="nfModelo" onchange="renderNotasFiscais()" class="input-field">
+              <option value="55" ${modeloAtual === "55" ? "selected" : ""}>NF-e (Modelo 55)</option>
+              <option value="65" ${modeloAtual === "65" ? "selected" : ""}>NFC-e (Modelo 65)</option>
+            </select>
+          </div>
+          <div>
+            <label class="mb-1 block text-sm font-medium">Alíquota ICMS (%)</label>
+            <input id="nfIcms" type="number" step="0.01" min="0" value="0" class="input-field" />
+          </div>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label class="mb-1 block text-sm font-medium">Natureza da Operação *</label>
+            <input id="nfNatOp" required value="Venda de produção do estabelecimento" class="input-field" />
+          </div>
+          <div>
+            <label class="mb-1 block text-sm font-medium">Informações Complementares</label>
+            <input id="nfInfoComp" class="input-field" placeholder="Opcional" />
+          </div>
+        </div>
+        <div class="flex flex-wrap justify-end gap-2.5">
+          <button type="button" onclick="gerarNotaFiscalLocal()" class="btn-secondary !border-emerald-600 !text-emerald-800 hover:!bg-emerald-50">
+            <i data-lucide="file-check" class="h-4 w-4"></i> Gerar NF / PDF (Sem SEFAZ)
+          </button>
+          <button type="submit" ${missing.length > 0 ? "disabled" : ""} class="btn-primary">
+            <i data-lucide="send" class="h-4 w-4"></i> Transmitir para SEFAZ
+          </button>
+        </div>
+      </form>
+
+      <div class="card overflow-x-auto p-0">
+        <div class="border-b px-4 py-3 text-sm font-semibold">Histórico de Notas Fiscais</div>
+        <table class="w-full text-left text-sm">
+          <thead class="border-b bg-slate-50 text-xs uppercase text-slate-500">
+            <tr>
+              <th class="px-4 py-3">Venda</th>
+              <th class="px-4 py-3">Modelo / Amb.</th>
+              <th class="px-4 py-3">Número / Série</th>
+              <th class="px-4 py-3">Chave de Acesso / Retorno</th>
+              <th class="px-4 py-3">Status</th>
+              <th class="px-4 py-3 text-right">Ações</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            ${
+              notas.length === 0
+                ? '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-500">Nenhuma nota gerada ou transmitida ainda.</td></tr>'
+                : notas.map((n) => {
+                  const stBadge = n.status === "autorizada"
+                    ? "bg-emerald-100 text-emerald-800"
+                    : n.status === "gerada"
+                    ? "bg-blue-100 text-blue-800"
+                    : (n.status === "nao_validada" || n.status === "rejeitada")
+                    ? "bg-red-100 text-red-800"
+                    : n.status === "cancelada"
+                    ? "bg-slate-200 text-slate-700"
+                    : "bg-amber-100 text-amber-800";
+                  const stLabel = n.status === "nao_validada"
+                    ? "NF NÃO VALIDADA"
+                    : n.status === "gerada"
+                    ? "GERADA (LOCAL)"
+                    : n.status.toUpperCase();
+                  return `
+                  <tr class="hover:bg-slate-50">
+                    <td class="px-4 py-3"><strong>#${n.numero_venda}</strong><div class="text-xs text-slate-500">${esc(n.cliente_nome)}</div></td>
+                    <td class="px-4 py-3 text-xs">${n.modelo === "55" ? "NF-e 55" : "NFC-e 65"}<div class="uppercase text-slate-400">${esc(n.ambiente)}</div></td>
+                    <td class="px-4 py-3 text-xs">${n.numero ? `${n.numero} / Série ${n.serie}` : "-"}</td>
+                    <td class="px-4 py-3 font-mono text-xs">${esc(n.chave_acesso || "-")}${n.motivo_sefaz ? `<div class="font-sans text-[11px] ${n.status === "nao_validada" ? "font-medium text-red-700" : "text-slate-500"}">${esc(n.motivo_sefaz)}</div>` : ""}</td>
+                    <td class="px-4 py-3"><span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${stBadge}">${stLabel}</span></td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap">
+                      ${n.provedor !== "local" ? `<button onclick="consultarNotaFiscal(${n.id})" class="rounded p-1.5 text-slate-500 hover:bg-slate-100" title="Consultar Status"><i data-lucide="refresh-cw" class="h-4 w-4"></i></button>` : ""}
+                      ${(n.status === "gerada" || n.status === "nao_validada") ? `<button onclick="baixarPdfDanfeLocal(${n.id})" class="rounded p-1.5 text-red-700 hover:bg-red-50" title="Baixar PDF da NF"><i data-lucide="file-down" class="h-4 w-4"></i></button>` : ""}
+                      ${(n.status === "gerada" || n.status === "nao_validada") ? `<button onclick="visualizarDanfeLocal(${n.id})" class="rounded p-1.5 text-blue-600 hover:bg-slate-100" title="Visualizar / Imprimir NF"><i data-lucide="printer" class="h-4 w-4"></i></button>` : ""}
+                      ${(n.status === "gerada" || n.status === "nao_validada") ? `<button onclick="baixarDanfeHtmlLocal(${n.id})" class="rounded p-1.5 text-slate-600 hover:bg-slate-100" title="Baixar HTML da NF"><i data-lucide="file-text" class="h-4 w-4"></i></button>` : ""}
+                      ${n.xml_autorizado ? `<button onclick="baixarXmlLocal(${n.id})" class="rounded p-1.5 text-emerald-700 hover:bg-slate-100" title="Baixar XML"><i data-lucide="download" class="h-4 w-4"></i></button>` : ""}
+                      ${n.status === "autorizada" && n.url_danfe ? `<a href="${esc(n.url_danfe)}" target="_blank" class="inline-block rounded p-1.5 text-blue-600 hover:bg-slate-100" title="DANFE PDF"><i data-lucide="printer" class="h-4 w-4"></i></a>` : ""}
+                      ${n.status === "autorizada" && n.url_xml ? `<a href="${esc(n.url_xml)}" target="_blank" class="inline-block rounded p-1.5 text-emerald-700 hover:bg-slate-100" title="Baixar XML"><i data-lucide="download" class="h-4 w-4"></i></a>` : ""}
+                      <button onclick="enviarPorGmail(${n.venda_id}, ${n.id})" class="rounded p-1.5 text-red-600 hover:bg-red-50" title="Enviar por Gmail"><i data-lucide="mail" class="h-4 w-4"></i></button>
+                      <button onclick="enviarPorWhatsApp(${n.venda_id}, ${n.id})" class="rounded p-1.5 text-emerald-700 hover:bg-emerald-50" title="Enviar por WhatsApp"><i data-lucide="message-circle" class="h-4 w-4"></i></button>
+                      ${n.status === "autorizada" ? `<button onclick="abrirCancelamentoNota(${n.id})" class="rounded p-1.5 text-red-600 hover:bg-red-50" title="Cancelar"><i data-lucide="x-circle" class="h-4 w-4"></i></button>` : ""}
+                    </td>
+                  </tr>
+                `;
+                }).join("")
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+
+  document.getElementById("emitirNfForm").onsubmit = async (ev) => {
+    ev.preventDefault();
+    await transmitirNotaFiscal();
+  };
+  lucide.createIcons();
+}
+
+async function gerarNotaFiscalLocalPorVenda(vendaId) {
+  navigate("notas-fiscais");
+  await gerarNotaFiscalLocal(vendaId, "55", "Venda de produção do estabelecimento", "");
+}
+
+async function gerarNotaFiscalLocal(overrideVendaId = null, overrideModelo = null, overrideNatOp = null, overrideInfoComp = null, stayOnPage = false) {
+  const vendaId = overrideVendaId || Number(document.getElementById("nfVendaId")?.value);
+  if (!vendaId) {
+    showToast("Selecione uma venda para gerar a NF.", "error");
+    return;
+  }
+
+  const modelo = overrideModelo || document.getElementById("nfModelo")?.value || "55";
+  const natOp = overrideNatOp !== null ? overrideNatOp : (document.getElementById("nfNatOp")?.value || "").trim();
+  const infoComp = overrideInfoComp !== null
+    ? overrideInfoComp
+    : (document.getElementById("nfInfoComp")?.value || "").trim();
+
+  const check = validateParametrizacaoGeracaoNF(modelo, natOp, vendaId);
+  const { valid, issues, emitente, config, venda, cliente, itens } = check;
+  const now = new Date();
+  const ambiente = config ? config.ambiente : "homologacao";
+  const referencia = `local-${venda ? venda.numero_venda : vendaId}-${modelo}-${Date.now()}`;
+
+  if (!valid) {
+    let insertedId = null;
+    const serie = config ? (modelo === "65" ? Number(config.serie_nfce) : Number(config.serie_nfe)) : null;
+    const numero = config ? (modelo === "65" ? Number(config.proximo_numero_nfce) : Number(config.proximo_numero_nfe)) : null;
+    const motivo = "NF não validada: " + issues.join(" | ");
+    const notaDraft = {
+      id: null,
+      venda_id: vendaId,
+      emitente_id: emitente ? emitente.id : null,
+      modelo,
+      serie,
+      numero,
+      ambiente,
+      chave_acesso: "",
+      status: "nao_validada",
+      motivo_sefaz: motivo,
+      emitida_em: now.toISOString(),
+      valor_total: venda ? venda.valor_total : 0,
+      xml_autorizado: null,
+    };
+    const xml = venda ? gerarXmlLocal(notaDraft, emitente, venda, cliente, itens, natOp, infoComp) : null;
+    notaDraft.xml_autorizado = xml;
+
+    if (emitente && venda) {
+      await execWrite(`
+        INSERT INTO notas_fiscais (venda_id, emitente_id, modelo, ambiente, provedor, referencia_externa, serie, numero, chave_acesso, protocolo, status, motivo_sefaz, xml_autorizado, valor_total, emitida_em)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        [
+          vendaId, emitente.id, modelo, ambiente, "local", referencia,
+          serie || null, numero || null, null, null, "nao_validada", motivo,
+          xml, venda.valor_total, now.toISOString()
+        ]
+      );
+      insertedId = queryOne("SELECT last_insert_rowid() AS id").id;
+      notaDraft.id = insertedId;
+      logOperacao("notas_fiscais", insertedId, "validacao", `NF não validada para Venda #${venda.numero_venda}`);
+      await saveDbToIDB();
+    }
+
+    const previewData = {
+      nota: notaDraft,
+      emitente,
+      venda,
+      cliente,
+      itens,
+      extraIssues: issues,
+    };
+    lastLocalNfFeedback = {
+      status: "nao_validada",
+      issues,
+      notaId: insertedId,
+      previewData,
+    };
+    showToast("NF não validada — PDF/DANFE gerado mesmo assim.", "error");
+    if (!stayOnPage) renderNotasFiscais();
+    visualizarDanfeLocal(insertedId || "draft");
+    return;
+  }
+
+  const serie = modelo === "65" ? Number(config.serie_nfce) : Number(config.serie_nfe);
+  const numero = modelo === "65" ? Number(config.proximo_numero_nfce) : Number(config.proximo_numero_nfe);
+  const chaveAcesso = gerarChaveAcessoLocal(emitente.uf, emitente.cpf_cnpj, modelo, serie, numero, now);
+  const notaObj = {
+    modelo,
+    serie,
+    numero,
+    ambiente,
+    chave_acesso: chaveAcesso,
+    status: "gerada",
+    motivo_sefaz: "NF gerada localmente (sem envio para a SEFAZ)",
+    emitida_em: now.toISOString(),
+    valor_total: venda.valor_total,
+  };
+  const xml = gerarXmlLocal(notaObj, emitente, venda, cliente, itens, natOp, infoComp || config.informacoes_complementares_padrao || "");
+  notaObj.xml_autorizado = xml;
+
+  db.run("BEGIN TRANSACTION");
+  try {
+    db.run(`
+      INSERT INTO notas_fiscais (venda_id, emitente_id, modelo, ambiente, provedor, referencia_externa, serie, numero, chave_acesso, protocolo, status, motivo_sefaz, xml_autorizado, valor_total, emitida_em)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      [
+        vendaId, emitente.id, modelo, ambiente, "local", referencia,
+        serie, numero, chaveAcesso, "LOCAL-SEM-SEFAZ", "gerada",
+        "NF gerada localmente (sem envio para a SEFAZ)", xml, venda.valor_total, now.toISOString()
+      ]
+    );
+    const insertedId = queryOne("SELECT last_insert_rowid() AS id").id;
+    notaObj.id = insertedId;
+
+    if (modelo === "65") {
+      db.run("UPDATE configuracoes_fiscais SET proximo_numero_nfce = proximo_numero_nfce + 1 WHERE id=?", [config.id]);
+    } else {
+      db.run("UPDATE configuracoes_fiscais SET proximo_numero_nfe = proximo_numero_nfe + 1 WHERE id=?", [config.id]);
+    }
+    logOperacao("notas_fiscais", insertedId, "geracao_local", `NF Nº ${numero} (Série ${serie}) gerada localmente sem envio SEFAZ`);
+    db.run("COMMIT");
+    await saveDbToIDB();
+
+    lastLocalNfFeedback = {
+      status: "gerada",
+      notaId: insertedId,
+      numero,
+      serie,
+      chaveAcesso,
+      previewData: {
+        nota: notaObj,
+        emitente,
+        venda,
+        cliente,
+        itens,
+        extraIssues: [],
+      },
+    };
+    showToast(`NF Nº ${numero} gerada localmente (sem envio para a SEFAZ)!`);
+    if (!stayOnPage) renderNotasFiscais();
+    visualizarDanfeLocal(insertedId);
+  } catch (err) {
+    db.run("ROLLBACK");
+    showToast("Erro ao gerar NF local: " + err.message, "error");
+  }
+}
+
+function visualizarDanfeLocal(notaId = "draft") {
+  const data = getLocalDanfeData(notaId);
+  if (!data || !data.nota) return;
+  currentDanfePreviewData = data;
+  const { nota: n, emitente, venda, cliente, itens, extraIssues } = data;
+
+  const html = buildDanfeHtmlLocal(n, emitente, venda, cliente, itens, extraIssues || []);
+  const isInvalid = n.status === "nao_validada";
+  const refArg = n.id ? n.id : "'draft'";
+  const vendaArg = venda ? venda.id : (n.venda_id || "null");
+  openModal(`
+    <div class="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl bg-white shadow-xl">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b bg-slate-50 px-5 py-3">
+        <div>
+          <h3 class="text-base font-semibold ${isInvalid ? "text-red-800" : "text-slate-900"}">
+            ${isInvalid ? "NF não validada — PDF gerado mesmo assim" : `DANFE — ${n.modelo === "65" ? "NFC-e" : "NF-e"} Nº ${n.numero || "-"} (Série ${n.serie || "-"})`}
+          </h3>
+          <p class="text-xs text-slate-500">Gerada localmente sem envio para a SEFAZ</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="baixarPdfDanfeLocal(${refArg})" class="${isInvalid ? "btn-danger" : "btn-primary"} !px-3 !py-1.5 !text-xs">
+            <i data-lucide="file-down" class="h-3.5 w-3.5"></i> Baixar PDF
+          </button>
+          <button type="button" onclick="imprimirDanfeAtual(${refArg})" class="btn-secondary !px-3 !py-1.5 !text-xs">
+            <i data-lucide="printer" class="h-3.5 w-3.5"></i> Imprimir / Salvar PDF
+          </button>
+          <button type="button" onclick="enviarPorGmail(${vendaArg}, ${refArg})" class="btn-secondary !border-red-200 !text-red-700 !px-3 !py-1.5 !text-xs">
+            <i data-lucide="mail" class="h-3.5 w-3.5"></i> E-mail
+          </button>
+          <button type="button" onclick="enviarPorWhatsApp(${vendaArg}, ${refArg})" class="btn-secondary !border-emerald-200 !text-emerald-700 !px-3 !py-1.5 !text-xs">
+            <i data-lucide="message-circle" class="h-3.5 w-3.5"></i> WhatsApp
+          </button>
+          <button type="button" onclick="baixarDanfeHtmlLocal(${refArg})" class="btn-secondary !px-3 !py-1.5 !text-xs">
+            <i data-lucide="download" class="h-3.5 w-3.5"></i> HTML
+          </button>
+          ${n.xml_autorizado ? `<button type="button" onclick="baixarXmlLocal(${refArg})" class="btn-secondary !px-3 !py-1.5 !text-xs"><i data-lucide="file-code" class="h-3.5 w-3.5"></i> XML</button>` : ""}
+          <button type="button" onclick="closeModal()" class="rounded p-1.5 text-slate-400 hover:text-slate-600"><i data-lucide="x" class="h-5 w-5"></i></button>
+        </div>
+      </div>
+      <iframe id="danfePreviewFrame" class="h-[72vh] w-full border-0 bg-white"></iframe>
+    </div>
+  `);
+  const frame = document.getElementById("danfePreviewFrame");
+  if (frame) {
+    frame.srcdoc = html;
+  }
+}
+
+function imprimirDanfeAtual(notaId = "draft") {
+  const data = getLocalDanfeData(notaId);
+  const sheet = document.getElementById("printOnlySheet");
+  if (data && data.nota && sheet) {
+    const bodyHtml = buildDanfeContentHtml(data.nota, data.emitente, data.venda, data.cliente, data.itens, data.extraIssues || []);
+    sheet.innerHTML = `
+      <style>
+        .danfe-print-wrap{font-family:Arial,Helvetica,sans-serif;padding:10mm;font-size:12px;color:#0f172a;background:#fff}
+        .danfe-print-wrap .banner-invalid{border:2px solid #dc2626;background:#fef2f2;color:#991b1b;padding:12px;margin-bottom:14px}
+        .danfe-print-wrap .banner-local{border:1px solid #059669;background:#ecfdf5;color:#065f46;padding:10px;margin-bottom:14px;font-size:12px}
+        .danfe-print-wrap .box{border:1px solid #334155;padding:10px;margin-bottom:10px}
+        .danfe-print-wrap .grid{display:grid;grid-template-columns:1.4fr 1fr 1.4fr;gap:10px}
+        .danfe-print-wrap .lbl{font-size:10px;text-transform:uppercase;color:#475569;display:block;margin-bottom:2px}
+        .danfe-print-wrap .mono{font-family:monospace}
+        .danfe-print-wrap table{width:100%;border-collapse:collapse;margin-top:8px}
+        .danfe-print-wrap th,.danfe-print-wrap td{border:1px solid #475569;padding:6px;font-size:11px;text-align:left}
+        .danfe-print-wrap th{background:#f1f5f9}
+      </style>
+      <div class="danfe-print-wrap">${bodyHtml}</div>
+    `;
+    window.print();
+    return;
+  }
+  const frame = document.getElementById("danfePreviewFrame");
+  if (frame && frame.contentWindow) {
+    frame.contentWindow.focus();
+    frame.contentWindow.print();
+  }
+}
+
+function baixarPdfDanfeLocal(notaId = "draft") {
+  const data = getLocalDanfeData(notaId);
+  if (!data || !data.nota) {
+    showToast("Dados da NF não encontrados para gerar PDF.", "error");
+    return;
+  }
+  const { nota: n, emitente, venda, cliente, itens, extraIssues } = data;
+  const blob = buildDanfePdfBlobLocal(n, emitente, venda, cliente, itens, extraIssues || []);
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = n.status === "nao_validada"
+    ? `NF_NAO_VALIDADA_Venda_${venda ? venda.numero_venda : (notaId || "rascunho")}.pdf`
+    : `DANFE_NF_${n.numero || notaId}_Serie_${n.serie || 1}.pdf`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast(n.status === "nao_validada" ? "PDF gerado (NF não validada)!" : "PDF da NF baixado!");
+}
+
+function baixarDanfeHtmlLocal(notaId = "draft") {
+  const data = getLocalDanfeData(notaId);
+  if (!data || !data.nota) return;
+  const { nota: n, emitente, venda, cliente, itens, extraIssues } = data;
+
+  const html = buildDanfeHtmlLocal(n, emitente, venda, cliente, itens, extraIssues || []);
+  const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = n.status === "nao_validada"
+    ? `NF_NAO_VALIDADA_Venda_${venda ? venda.numero_venda : (notaId || "rascunho")}.html`
+    : `DANFE_NF_${n.numero || notaId}_Serie_${n.serie || 1}.html`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast("Arquivo HTML da NF baixado!");
+}
+
+function baixarXmlLocal(notaId = "draft") {
+  const data = getLocalDanfeData(notaId);
+  const n = data ? data.nota : null;
+  if (!n || !n.xml_autorizado) {
+    showToast("XML não disponível para esta nota.", "error");
+    return;
+  }
+  const blob = new Blob([n.xml_autorizado], { type: "application/xml;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `NFe_${n.chave_acesso || n.numero || notaId}.xml`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast("XML baixado!");
+}
+
+function getFiscalBaseUrl(config) {
+  if (config.url_proxy && config.url_proxy.trim()) {
+    return config.url_proxy.trim().replace(/\/$/, "");
+  }
+  return config.ambiente === "producao" ? "https://api.focusnfe.com.br" : "https://homologacao.focusnfe.com.br";
+}
+
+async function transmitirNotaFiscal() {
+  const vendaId = Number(document.getElementById("nfVendaId").value);
+  const modelo = document.getElementById("nfModelo").value;
+  const { emitente, config, missing } = getFiscalRequirements(modelo);
+  if (missing.length > 0) { showToast(missing[0], "error"); return; }
+  if (!vendaId) { showToast("Selecione uma venda.", "error"); return; }
+
+  const venda = queryOne("SELECT * FROM vendas WHERE id=?", [vendaId]);
+  const cliente = queryOne("SELECT * FROM clientes WHERE id=?", [venda.cliente_id]);
+  const itens = queryAll("SELECT * FROM venda_itens WHERE venda_id=?", [vendaId]);
+  const token = config.ambiente === "producao" ? config.api_token_producao : config.api_token_homologacao;
+  const baseUrl = getFiscalBaseUrl(config);
+  const referencia = `srv-${venda.numero_venda}-${modelo}-${Date.now()}`;
+  const pagCode = { dinheiro: "01", cartao_credito: "03", cartao_debito: "04", pix: "17", outros: "99" }[venda.forma_pagamento] || "99";
+
+  const payload = {
+    natureza_operacao: document.getElementById("nfNatOp").value.trim(),
+    data_emissao: new Date().toISOString(),
+    tipo_documento: 1,
+    finalidade_emissao: 1,
+    consumidor_final: cliente.inscricao_estadual ? 0 : 1,
+    presenca_comprador: 1,
+    local_destino: cliente.uf && cliente.uf !== emitente.uf ? 2 : 1,
+    modalidade_frete: 9,
+    informacoes_adicionais_contribuinte: document.getElementById("nfInfoComp").value.trim() || config.informacoes_complementares_padrao || "",
+    ...(emitente.tipo_pessoa === "PJ" ? { cnpj_emitente: onlyDigits(emitente.cpf_cnpj) } : { cpf_emitente: onlyDigits(emitente.cpf_cnpj) }),
+    nome_emitente: emitente.nome_razao_social,
+    inscricao_estadual_emitente: emitente.inscricao_estadual,
+    regime_tributario_emitente: emitente.regime_tributario === "regime_normal" ? 3 : 1,
+    logradouro_emitente: emitente.logradouro,
+    numero_emitente: emitente.numero,
+    bairro_emitente: emitente.bairro,
+    municipio_emitente: emitente.cidade,
+    uf_emitente: emitente.uf,
+    cep_emitente: onlyDigits(emitente.cep),
+    ...(cliente.tipo_pessoa === "PJ" ? { cnpj_destinatario: onlyDigits(cliente.cpf_cnpj) } : { cpf_destinatario: onlyDigits(cliente.cpf_cnpj) }),
+    nome_destinatario: cliente.nome_razao_social,
+    indicador_inscricao_estadual_destinatario: cliente.inscricao_estadual ? "1" : "9",
+    inscricao_estadual_destinatario: cliente.inscricao_estadual || undefined,
+    logradouro_destinatario: cliente.logradouro || "Zona Rural",
+    numero_destinatario: cliente.numero || "S/N",
+    bairro_destinatario: cliente.bairro || "Zona Rural",
+    municipio_destinatario: cliente.cidade || emitente.cidade,
+    uf_destinatario: cliente.uf || emitente.uf,
+    cep_destinatario: onlyDigits(cliente.cep || emitente.cep),
+    valor_produtos: Number(venda.valor_total),
+    valor_total: Number(venda.valor_total),
+    items: itens.map((it, idx) => ({
+      numero_item: idx + 1,
+      codigo_produto: it.codigo_produto,
+      descricao: it.descricao_produto,
+      codigo_ncm: it.ncm,
+      cfop: it.cfop,
+      unidade_comercial: it.unidade_medida,
+      quantidade_comercial: Number(it.quantidade),
+      valor_unitario_comercial: Number(it.preco_unitario),
+      unidade_tributavel: it.unidade_medida,
+      quantidade_tributavel: Number(it.quantidade),
+      valor_unitario_tributavel: Number(it.preco_unitario),
+      valor_bruto: Number(it.subtotal),
+      icms_origem: Number(it.origem_mercadoria || "0"),
+      icms_situacao_tributaria: it.cst_csosn,
+      inclui_no_total: 1,
+      pis_situacao_tributaria: "07",
+      cofins_situacao_tributaria: "07"
+    })),
+    formas_pagamento: [{ forma_pagamento: pagCode, valor_pagamento: Number(venda.valor_total) }]
+  };
+
+  try {
+    const endpoint = modelo === "65" ? "/v2/nfce" : "/v2/nfe";
+    const res = await fetch(`${baseUrl}${endpoint}?ref=${encodeURIComponent(referencia)}`, {
+      method: "POST",
+      headers: {
+        Authorization: "Basic " + btoa(`${token}:`),
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    const st = data.status === "autorizado" ? "autorizada" : data.status === "erro_autorizacao" || !res.ok ? "rejeitada" : "processando";
+    await execWrite(`
+      INSERT INTO notas_fiscais (venda_id, emitente_id, modelo, ambiente, provedor, referencia_externa, serie, numero, chave_acesso, protocolo, status, motivo_sefaz, url_xml, url_danfe, valor_total, emitida_em)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      [
+        vendaId, emitente.id, modelo, config.ambiente, config.provedor, referencia,
+        data.serie || null, data.numero || null, data.chave_nfe || null, data.numero_protocolo || null,
+        st, data.mensagem_sefaz || data.mensagem || null,
+        data.caminho_xml_nota_fiscal ? baseUrl + data.caminho_xml_nota_fiscal : null,
+        data.caminho_danfe ? baseUrl + data.caminho_danfe : null,
+        venda.valor_total, st === "autorizada" ? new Date().toISOString() : null
+      ]
+    );
+    showToast(st === "autorizada" ? "Nota autorizada pela SEFAZ!" : "Retorno recebido: " + st, st === "rejeitada" ? "error" : "success");
+    renderNotasFiscais();
+  } catch {
+    showToast("Bloqueio CORS/Rede ao contatar API fiscal diretamente pelo navegador. Configure a URL de Proxy Fiscal em Configurações.", "error");
+  }
+}
+
+async function consultarNotaFiscal(notaId) {
+  const n = queryOne("SELECT * FROM notas_fiscais WHERE id=?", [notaId]);
+  const config = queryOne("SELECT * FROM configuracoes_fiscais LIMIT 1");
+  const token = config.ambiente === "producao" ? config.api_token_producao : config.api_token_homologacao;
+  const baseUrl = getFiscalBaseUrl(config);
+  try {
+    const endpoint = n.modelo === "65" ? "/v2/nfce" : "/v2/nfe";
+    const res = await fetch(`${baseUrl}${endpoint}/${encodeURIComponent(n.referencia_externa)}`, {
+      headers: { Authorization: "Basic " + btoa(`${token}:`) }
+    });
+    const d = await res.json();
+    let st = n.status;
+    if (d.status === "autorizado") st = "autorizada";
+    else if (d.status === "cancelado") st = "cancelada";
+    else if (d.status === "erro_autorizacao") st = "rejeitada";
+
+    await execWrite(`
+      UPDATE notas_fiscais SET status=?, serie=?, numero=?, chave_acesso=?, protocolo=?, motivo_sefaz=?, url_xml=?, url_danfe=?
+      WHERE id=?`,
+      [
+        st, d.serie || n.serie, d.numero || n.numero, d.chave_nfe || n.chave_acesso,
+        d.numero_protocolo || n.protocolo, d.mensagem_sefaz || d.mensagem || n.motivo_sefaz,
+        d.caminho_xml_nota_fiscal ? baseUrl + d.caminho_xml_nota_fiscal : n.url_xml,
+        d.caminho_danfe ? baseUrl + d.caminho_danfe : n.url_danfe, notaId
+      ]
+    );
+    showToast("Status atualizado: " + st.toUpperCase());
+    renderNotasFiscais();
+  } catch {
+    showToast("Erro de rede/CORS ao consultar nota fiscal.", "error");
+  }
+}
+
+function abrirCancelamentoNota(notaId) {
+  openModal(`
+    <div class="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
+      <h3 class="text-base font-semibold">Cancelar Nota Fiscal</h3>
+      <p class="mt-1 text-xs text-slate-500">Informe a justificativa (mínimo 15 caracteres conforme SEFAZ).</p>
+      <textarea id="justCancel" rows="4" class="input-field mt-3" placeholder="Motivo do cancelamento..."></textarea>
+      <div class="mt-4 flex justify-end gap-2">
+        <button onclick="closeModal()" class="btn-secondary">Voltar</button>
+        <button onclick="executarCancelamentoNota(${notaId})" class="btn-danger">Confirmar Cancelamento</button>
+      </div>
+    </div>
+  `);
+}
+
+async function executarCancelamentoNota(notaId) {
+  const just = document.getElementById("justCancel").value.trim();
+  if (just.length < 15) { showToast("Mínimo 15 caracteres na justificativa.", "error"); return; }
+  const n = queryOne("SELECT * FROM notas_fiscais WHERE id=?", [notaId]);
+  const config = queryOne("SELECT * FROM configuracoes_fiscais LIMIT 1");
+  const token = config.ambiente === "producao" ? config.api_token_producao : config.api_token_homologacao;
+  const baseUrl = getFiscalBaseUrl(config);
+  try {
+    const endpoint = n.modelo === "65" ? "/v2/nfce" : "/v2/nfe";
+    const res = await fetch(`${baseUrl}${endpoint}/${encodeURIComponent(n.referencia_externa)}`, {
+      method: "DELETE",
+      headers: { Authorization: "Basic " + btoa(`${token}:`), "Content-Type": "application/json" },
+      body: JSON.stringify({ justificativa: just })
+    });
+    const d = await res.json();
+    if (!res.ok && d.status !== "cancelado") { showToast(d.mensagem_sefaz || "Erro ao cancelar.", "error"); return; }
+    await execWrite("UPDATE notas_fiscais SET status='cancelada', justificativa_cancelamento=?, cancelada_em=datetime('now','localtime') WHERE id=?", [just, notaId]);
+    closeModal();
+    showToast("Nota fiscal cancelada na SEFAZ!");
+    renderNotasFiscais();
+  } catch {
+    showToast("Erro de rede/CORS ao cancelar nota.", "error");
+  }
+}
+
+// ============================================================================
+// 12. MÓDULO: CONFIGURAÇÕES, BACKUP & RESET DO BANCO
+// ============================================================================
+function renderConfiguracoes() {
+  const emitente = queryOne("SELECT * FROM emitentes LIMIT 1");
+  const cfg = queryOne("SELECT * FROM configuracoes_fiscais LIMIT 1") || {
+    provedor: "focusnfe", ambiente: "homologacao", url_proxy: "",
+    api_token_homologacao: "", api_token_producao: "", certificado_senha: "",
+    serie_nfe: 1, proximo_numero_nfe: 1, serie_nfce: 1, proximo_numero_nfce: 1,
+    csc_id: "", csc_codigo: "", informacoes_complementares_padrao: ""
+  };
+  const historico = queryAll("SELECT * FROM historico_operacoes ORDER BY id DESC LIMIT 15");
+
+  document.getElementById("mainContent").innerHTML = `
+    <div class="mx-auto max-w-4xl space-y-6">
+      <div class="card space-y-3">
+        <h3 class="border-b pb-2 text-base font-semibold">Banco de Dados SQLite Local</h3>
+        <p class="text-xs text-slate-600">Seus dados ficam gravados no navegador (IndexedDB). Você pode baixar o arquivo <strong>.sqlite</strong>, restaurar um backup ou zerar tudo.</p>
+        <div class="flex flex-wrap gap-3">
+          <button onclick="downloadSqliteBackup()" class="btn-primary"><i data-lucide="download" class="h-4 w-4"></i> Baixar Banco (.sqlite)</button>
+          <a href="/assets/aistudio/programa_rural_86cdeb56.html" download="sistema-rural-vendas.html" class="btn-secondary"><i data-lucide="file-code" class="h-4 w-4"></i> Baixar HTML Atualizado</a>
+          <label class="btn-secondary cursor-pointer">
+            <i data-lucide="upload" class="h-4 w-4"></i> Restaurar Arquivo (.sqlite)
+            <input type="file" accept=".sqlite,.db" onchange="restoreSqliteBackup(this)" class="hidden" />
+          </label>
+          <button onclick="zerarBancoDados()" class="btn-danger"><i data-lucide="trash-2" class="h-4 w-4"></i> Zerar Dados (Deixar de Fábrica)</button>
+        </div>
+      </div>
+
+      <form id="cfgForm" class="card space-y-4">
+        <h3 class="border-b pb-2 text-base font-semibold">Configurações Fiscais (SEFAZ-BA)</h3>
+        <div class="grid gap-4 sm:grid-cols-3">
+          <div>
+            <label class="mb-1 block text-sm font-medium">Provedor Fiscal</label>
+            <select name="provedor" class="input-field">
+              <option value="focusnfe" ${cfg.provedor === "focusnfe" ? "selected" : ""}>Focus NFe</option>
+              <option value="nuvemfiscal" ${cfg.provedor === "nuvemfiscal" ? "selected" : ""}>Nuvem Fiscal</option>
+            </select>
+          </div>
+          <div>
+            <label class="mb-1 block text-sm font-medium">Ambiente</label>
+            <select name="ambiente" class="input-field">
+              <option value="homologacao" ${cfg.ambiente === "homologacao" ? "selected" : ""}>Homologação (Testes)</option>
+              <option value="producao" ${cfg.ambiente === "producao" ? "selected" : ""}>Produção (Validade Jurídica)</option>
+            </select>
+          </div>
+          <div>
+            <label class="mb-1 block text-sm font-medium">URL de Proxy Fiscal (Opcional)</label>
+            <input name="url_proxy" value="${esc(cfg.url_proxy)}" placeholder="https://seu-proxy.com" class="input-field" />
+          </div>
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label class="mb-1 block text-sm font-medium">Token API — Homologação</label>
+            <input type="password" name="api_token_homologacao" value="${esc(cfg.api_token_homologacao)}" class="input-field" />
+          </div>
+          <div>
+            <label class="mb-1 block text-sm font-medium">Token API — Produção</label>
+            <input type="password" name="api_token_producao" value="${esc(cfg.api_token_producao)}" class="input-field" />
+          </div>
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-3">
+          <div>
+            <label class="mb-1 block text-sm font-medium">Senha Certificado A1</label>
+            <input type="password" name="certificado_senha" value="${esc(cfg.certificado_senha)}" class="input-field" />
+          </div>
+          <div>
+            <label class="mb-1 block text-sm font-medium">Série NF-e (55)</label>
+            <input type="number" name="serie_nfe" value="${cfg.serie_nfe}" class="input-field" />
+          </div>
+          <div>
+            <label class="mb-1 block text-sm font-medium">Próximo Nº NF-e</label>
+            <input type="number" name="proximo_numero_nfe" value="${cfg.proximo_numero_nfe}" class="input-field" />
+          </div>
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-4">
+          <div>
+            <label class="mb-1 block text-sm font-medium">Série NFC-e (65)</label>
+            <input type="number" name="serie_nfce" value="${cfg.serie_nfce}" class="input-field" />
+          </div>
+          <div>
+            <label class="mb-1 block text-sm font-medium">Próximo Nº NFC-e</label>
+            <input type="number" name="proximo_numero_nfce" value="${cfg.proximo_numero_nfce}" class="input-field" />
+          </div>
+          <div>
+            <label class="mb-1 block text-sm font-medium">ID Token CSC</label>
+            <input name="csc_id" value="${esc(cfg.csc_id)}" class="input-field" />
+          </div>
+          <div>
+            <label class="mb-1 block text-sm font-medium">Código CSC (SEFAZ-BA)</label>
+            <input name="csc_codigo" value="${esc(cfg.csc_codigo)}" class="input-field" />
+          </div>
+        </div>
+
+        <div>
+          <label class="mb-1 block text-sm font-medium">Informações Complementares Padrão</label>
+          <textarea name="informacoes_complementares_padrao" rows="2" class="input-field">${esc(cfg.informacoes_complementares_padrao)}</textarea>
+        </div>
+
+        <div class="flex justify-end">
+          <button type="submit" class="btn-primary"><i data-lucide="save" class="h-4 w-4"></i> Salvar Configurações</button>
+        </div>
+      </form>
+
+      <div class="card space-y-3">
+        <h3 class="border-b pb-2 text-base font-semibold">Histórico Recente de Operações</h3>
+        ${
+          historico.length === 0
+            ? '<p class="py-4 text-center text-sm text-slate-500">Nenhuma operação registrada.</p>'
+            : `<div class="divide-y text-sm">${historico.map((h) => `
+                <div class="flex justify-between py-2">
+                  <span><strong class="text-emerald-700">[${esc(h.acao.toUpperCase())}]</strong> ${esc(h.descricao)}</span>
+                  <span class="text-xs text-slate-400">${fmtDateTime(h.created_at)}</span>
+                </div>`).join("")}</div>`
+        }
+      </div>
+    </div>
+  `;
+
+  document.getElementById("cfgForm").onsubmit = async (ev) => {
+    ev.preventDefault();
+    if (!emitente) { showToast("Cadastre o Emitente primeiro!", "error"); return; }
+    const fd = new FormData(ev.target);
+    const vals = [
+      emitente.id, fd.get("provedor"), fd.get("ambiente"), fd.get("url_proxy").trim() || null,
+      fd.get("api_token_homologacao").trim() || null, fd.get("api_token_producao").trim() || null,
+      fd.get("certificado_senha") || null, Number(fd.get("serie_nfe")) || 1,
+      Number(fd.get("proximo_numero_nfe")) || 1, Number(fd.get("serie_nfce")) || 1,
+      Number(fd.get("proximo_numero_nfce")) || 1, fd.get("csc_id").trim() || null,
+      fd.get("csc_codigo").trim() || null, fd.get("informacoes_complementares_padrao").trim() || null
+    ];
+    if (cfg.id) {
+      await execWrite(`
+        UPDATE configuracoes_fiscais SET emitente_id=?, provedor=?, ambiente=?, url_proxy=?,
+        api_token_homologacao=?, api_token_producao=?, certificado_senha=?, serie_nfe=?,
+        proximo_numero_nfe=?, serie_nfce=?, proximo_numero_nfce=?, csc_id=?, csc_codigo=?,
+        informacoes_complementares_padrao=?, updated_at=datetime('now','localtime') WHERE id=?`, [...vals, cfg.id]);
+    } else {
+      await execWrite(`
+        INSERT INTO configuracoes_fiscais (emitente_id, provedor, ambiente, url_proxy, api_token_homologacao, api_token_producao, certificado_senha, serie_nfe, proximo_numero_nfe, serie_nfce, proximo_numero_nfce, csc_id, csc_codigo, informacoes_complementares_padrao)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, vals);
+    }
+    showToast("Configurações fiscais salvas!");
+  };
+  lucide.createIcons();
+}
+
+// ============================================================================
+// 13. MÓDULO: SOBRE
+// ============================================================================
+function renderSobre() {
+  document.getElementById("mainContent").innerHTML = `
+    <div class="mx-auto max-w-2xl space-y-6">
+      <div class="card space-y-4 py-8 text-center">
+        <div class="mx-auto flex justify-center">
+          ${getLogoSvg("h-20 w-20 shadow-md rounded-2xl")}
+        </div>
+        <div>
+          <h3 class="text-2xl font-bold text-slate-900">Sistema Rural de Vendas</h3>
+          <p class="mt-1 text-sm text-slate-500">Versão 1.0 • Banco de Dados SQLite Local</p>
+        </div>
+
+        <div class="mx-auto max-w-md rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+          <div class="text-xs font-medium uppercase tracking-wider text-emerald-700">Desenvolvido por</div>
+          <div class="mt-1 text-lg font-bold text-emerald-950">Uilton Santos do Amaral</div>
+        </div>
+
+        <p class="mx-auto max-w-lg text-sm leading-relaxed text-slate-600">
+          Sistema desenvolvido para facilitar a rotina de pequenos produtores rurais e comerciantes no
+          controle de produtos, clientes, registro de vendas, impressão de comprovantes e preparação para
+          emissão de documentos fiscais eletrônicos (SEFAZ-BA).
+        </p>
+      </div>
+
+      <div class="card space-y-3 text-sm text-slate-600">
+        <h4 class="font-semibold text-slate-900">Onde os dados ficam armazenados?</h4>
+        <ul class="list-disc space-y-1.5 pl-5">
+          <li><strong>No navegador (IndexedDB):</strong> Os dados são gravados automaticamente no navegador deste computador, permanecendo salvos mesmo após fechar a janela.</li>
+          <li><strong>Arquivo portátil (.sqlite):</strong> Use o botão <em>Backup .sqlite</em> para salvar uma cópia física no computador ou pendrive, ou restaurar em outro aparelho.</li>
+          <li><strong>Entrega limpa:</strong> Ao enviar apenas este arquivo HTML para outro computador, ele abre totalmente zerado para o novo usuário.</li>
+        </ul>
+      </div>
+    </div>
+  `;
+  lucide.createIcons();
+}
+
+// ============================================================================
+// 14. INICIALIZAÇÃO DO SISTEMA
+// ============================================================================
+(async function bootstrap() {
+  try {
+    applySidebarState();
+    SQL = await initSqlJs({
+      locateFile: (file) => `./vendor/${file}`,
+    });
+    const savedBytes = await loadBytesFromIDB();
+    db = savedBytes ? new SQL.Database(new Uint8Array(savedBytes)) : new SQL.Database();
+    createSchema();
+    await saveDbToIDB();
+    navigate("dashboard");
+  } catch (err) {
+    document.getElementById("mainContent").innerHTML = `
+      <div class="card mx-auto max-w-lg border-red-200 bg-red-50 text-red-900">
+        <h3 class="font-bold">Falha ao inicializar SQLite</h3>
+        <p class="mt-1 text-sm">${esc(err.message)} — Verifique se os arquivos locais em vendor/ estão presentes.</p>
+      </div>
+    `;
+  }
+})();
+</script>
+</body>
+</html>
